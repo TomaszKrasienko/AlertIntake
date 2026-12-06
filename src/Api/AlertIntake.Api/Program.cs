@@ -1,7 +1,9 @@
-using AlertIntake.Api.Alertmanager;
-using AlertIntake.Api.Common;
+using AlertIntake.Api.Alertmanager.DTOs;
+using AlertIntake.Api.Alertmanager.Mappers;
+using AlertIntake.Api.Common.Mappers;
 using AlertIntake.Application;
 using AlertIntake.Application.Alerts;
+using AlertIntake.Application.Alerts.Services;
 using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,7 +23,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.MapPost("/alerts/alertmanager", (AlertmanagerWebhook webhook, IAlertIntakeService intake, ILogger<Program> logger) =>
+app.MapPost("/alerts/alertmanager", (AlertmanagerWebhookRequestDto webhook, IAlertIntakeService intake, ILogger<Program> logger) =>
     {
         var outcome = intake.Intake(webhook.ToAlertBatch());
 

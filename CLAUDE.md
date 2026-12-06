@@ -60,11 +60,12 @@ flowchart TD
 
 Project conventions live in `.claude/conventions/`, one file per topic. Read the relevant file before working in that area.
 
-- [architecture.md](.claude/conventions/architecture.md) — repositories have no logic (`[ExcludeFromCodeCoverage]`); validation with FluentValidation injected as `IValidator<T>`, every rule with `WithErrorCode` + `WithMessage`; entities with private ctor + static `Create`; no exceptions for control flow, return `OneOf<TResult, ErrorDto>` with an error code; mappings as extension methods.
-- [code-style.md](.claude/conventions/code-style.md) — always braces `{ }` for if/else/loop bodies, one statement per line.
+- [architecture.md](.claude/conventions/architecture.md) — repositories have no logic (`[ExcludeFromCodeCoverage]`); validation with FluentValidation injected as `IValidator<T>`, every rule with `WithErrorCode` + `WithMessage`; entities with private ctor + static `Create`; no exceptions for control flow, return `OneOf<TResult, ErrorDto>` with an error code; mappers as extension methods in `<Area>/Mappers/<Area>MappingExtensions.cs`; per-area folders `DTOs/` (`*Dto`), `DTOs/Validators/`, `Enums/`, `Services/` + `Services/Implementations/`.
+- [build.md](.claude/conventions/build.md) — central package management (`Directory.Packages.props`, no `Version` in `.csproj`); shared settings in `Directory.Build.props` / `tests/Directory.Build.props`; `TreatWarningsAsErrors`, fix warnings instead of suppressing; `.editorconfig` + `EnforceCodeStyleInBuild` + Meziantou.Analyzer in every build.
+- [code-style.md](.claude/conventions/code-style.md) — always braces `{ }` for if/else/loop bodies, one statement per line; one top-level type per file (private nested types excepted).
 - [git.md](.claude/conventions/git.md) — conventional branches/commits (`feature|fix|chore|docs|refactor|test`); git operations via `gitter`; draft PRs filled from the template.
 - [process.md](.claude/conventions/process.md) — `feature-plan` is the single orchestrator of planning/exploration skills.
-- [testing.md](.claude/conventions/testing.md) — test-first; test stack (xUnit, Shouldly, NSubstitute); `GivenX_WhenY_ThenZ` naming; AAA with `#region Arrange` at the bottom; no DI or repository tests.
+- [testing.md](.claude/conventions/testing.md) — test-first; test stack (xUnit, Shouldly, NSubstitute); `GivenX_WhenY_ThenZ` naming; AAA with `#region Arrange` at the bottom; no DI, repository or framework-behavior tests.
 
 ## Guardrails (from README, enforce in code)
 

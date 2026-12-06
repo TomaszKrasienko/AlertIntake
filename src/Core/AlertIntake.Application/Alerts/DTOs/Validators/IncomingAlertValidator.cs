@@ -1,8 +1,9 @@
+using AlertIntake.Application.Alerts.DTOs;
 using FluentValidation;
 
-namespace AlertIntake.Application.Alerts;
+namespace AlertIntake.Application.Alerts.DTOs.Validators;
 
-public sealed class IncomingAlertValidator : AbstractValidator<IncomingAlert>
+public sealed class IncomingAlertValidator : AbstractValidator<IncomingAlertDto>
 {
     public const int MaxFingerprintLength = 64;
     public const int MaxLabels = 64;

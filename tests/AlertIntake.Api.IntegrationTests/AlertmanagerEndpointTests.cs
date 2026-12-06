@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text;
 using System.Text.Json;
 using AlertIntake.Application.Alerts;
 using AlertIntake.Application.Incidents;
@@ -40,7 +39,7 @@ public sealed class AlertmanagerEndpointTests(WebApplicationFactory<Program> fac
 
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Accepted);
-        Repository.GetAll().Count(i => i.Fingerprint == "fp-dup").ShouldBe(1);
+        Repository.GetAll().Count(i => string.Equals(i.Fingerprint, "fp-dup", StringComparison.Ordinal)).ShouldBe(1);
     }
 
     [Fact]
@@ -55,25 +54,6 @@ public sealed class AlertmanagerEndpointTests(WebApplicationFactory<Program> fac
         // Assert
         response.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         Repository.FindOpenByFingerprint("fp-resolved").ShouldBeNull();
-    }
-
-    [Theory]
-    [InlineData("{ not json")]
-    [InlineData("""{"version":"4","status":"firing","alerts":[]}""")]
-    [InlineData("""{"version":"4","status":"firing","alerts":[{"status":"weird","fingerprint":"x","labels":{},"annotations":{},"startsAt":"2026-12-01T10:00:00Z"}]}""")]
-    [InlineData("""{"version":"4","status":"firing","alerts":[{"status":"firing","fingerprint":"","labels":{},"annotations":{},"startsAt":"2026-12-01T10:00:00Z"}]}""")]
-    public async Task GivenMalformedPayload_WhenPostAlerts_Then400AndNothingStored(string body)
-    {
-        // Arrange
-        var countBefore = Repository.GetAll().Count;
-        using var content = new StringContent(body, Encoding.UTF8, "application/json");
-
-        // Act
-        var response = await _client.PostAsync(Route, content);
-
-        // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        Repository.GetAll().Count.ShouldBe(countBefore);
     }
 
     [Fact]

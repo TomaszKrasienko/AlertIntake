@@ -1,4 +1,4 @@
-namespace AlertIntake.Application.Alerts;
+namespace AlertIntake.Application.Alerts.Enums;
 
 public enum AlertStatus
 {

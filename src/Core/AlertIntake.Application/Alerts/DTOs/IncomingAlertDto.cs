@@ -1,6 +1,8 @@
-namespace AlertIntake.Application.Alerts;
+using AlertIntake.Application.Alerts.Enums;
 
-public sealed record IncomingAlert(
+namespace AlertIntake.Application.Alerts.DTOs;
+
+public sealed record IncomingAlertDto(
     string Fingerprint,
     AlertStatus Status,
     IReadOnlyDictionary<string, string> Labels,

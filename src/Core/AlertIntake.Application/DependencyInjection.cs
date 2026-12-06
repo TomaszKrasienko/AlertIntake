@@ -1,4 +1,7 @@
 using AlertIntake.Application.Alerts;
+using AlertIntake.Application.Alerts.DTOs.Validators;
+using AlertIntake.Application.Alerts.Services;
+using AlertIntake.Application.Alerts.Services.Implementations;
 using AlertIntake.Application.Incidents;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;

@@ -1,4 +1,7 @@
 using AlertIntake.Application.Alerts;
+using AlertIntake.Application.Alerts.DTOs;
+using AlertIntake.Application.Alerts.DTOs.Validators;
+using AlertIntake.Application.Alerts.Enums;
 using FluentValidation.TestHelper;
 using Shouldly;
 
@@ -10,7 +13,7 @@ public sealed class AlertBatchValidatorTests
     public void GivenBatchWithValidAlerts_WhenValidate_ThenIsValid()
     {
         // Arrange
-        var batch = new AlertBatch([Alert("a"), Alert("b")]);
+        var batch = new AlertBatchDto([Alert("a"), Alert("b")]);
 
         // Act
         var result = _sut.Validate(batch);
@@ -23,7 +26,7 @@ public sealed class AlertBatchValidatorTests
     public void GivenEmptyBatch_WhenValidate_ThenAlertsError()
     {
         // Arrange
-        var batch = new AlertBatch([]);
+        var batch = new AlertBatchDto([]);
 
         // Act
         var result = _sut.TestValidate(batch);
@@ -37,7 +40,7 @@ public sealed class AlertBatchValidatorTests
     public void GivenBatchLargerThanLimit_WhenValidate_ThenAlertsError()
     {
         // Arrange
-        var batch = new AlertBatch(Enumerable.Range(0, AlertBatchValidator.MaxAlerts + 1).Select(i => Alert($"fp{i}")).ToList());
+        var batch = new AlertBatchDto(Enumerable.Range(0, AlertBatchValidator.MaxAlerts + 1).Select(i => Alert($"fp{i}")).ToList());
 
         // Act
         var result = _sut.TestValidate(batch);
@@ -51,7 +54,7 @@ public sealed class AlertBatchValidatorTests
     public void GivenOneInvalidAlertInBatch_WhenValidate_ThenErrorPointsToThatAlert()
     {
         // Arrange
-        var batch = new AlertBatch([Alert("a"), Alert("")]);
+        var batch = new AlertBatchDto([Alert("a"), Alert("")]);
 
         // Act
         var result = _sut.TestValidate(batch);
@@ -65,8 +68,8 @@ public sealed class AlertBatchValidatorTests
 
     private readonly AlertBatchValidator _sut = new();
 
-    private static IncomingAlert Alert(string fingerprint) =>
-        new(fingerprint, AlertStatus.Firing, new Dictionary<string, string>(), new Dictionary<string, string>(),
+    private static IncomingAlertDto Alert(string fingerprint) =>
+        new(fingerprint, AlertStatus.Firing, new Dictionary<string, string>(StringComparer.Ordinal), new Dictionary<string, string>(StringComparer.Ordinal),
             DateTimeOffset.UnixEpoch, null);
 
     #endregion

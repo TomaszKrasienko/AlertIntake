@@ -1,10 +1,10 @@
-using AlertIntake.Application.Common;
+using AlertIntake.Application.Common.Mappers;
 using FluentValidation.Results;
 using Shouldly;
 
-namespace AlertIntake.Application.UnitTests.Common;
+namespace AlertIntake.Application.UnitTests.Common.Mappers;
 
-public sealed class ValidationResultExtensionsTests
+public sealed class CommonMappingExtensionsTests
 {
     [Fact]
     public void GivenValidationFailures_WhenToErrorDto_ThenSetsCodeAndMessage()

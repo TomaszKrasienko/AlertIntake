@@ -1,12 +1,12 @@
 using AlertIntake.Application.Common;
 
-namespace AlertIntake.Api.Common;
+namespace AlertIntake.Api.Common.Mappers;
 
-public static class ErrorDtoExtensions
+public static class CommonMappingExtensions
 {
     public static IResult ToValidationProblem(this ErrorDto error) =>
         Results.ValidationProblem(
             error.Details,
             error.Message,
-            extensions: new Dictionary<string, object?> { ["code"] = error.Code });
+            extensions: new Dictionary<string, object?>(StringComparer.Ordinal) { ["code"] = error.Code });
 }

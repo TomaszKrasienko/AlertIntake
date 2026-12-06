@@ -17,8 +17,8 @@ internal static class Payloads
         {
             status,
             fingerprint,
-            labels = new Dictionary<string, string> { ["alertname"] = "High5xx", ["service"] = "orders" },
-            annotations = new Dictionary<string, string> { ["summary"] = "5xx rate above threshold" },
+            labels = new Dictionary<string, string>(StringComparer.Ordinal) { ["alertname"] = "High5xx", ["service"] = "orders" },
+            annotations = new Dictionary<string, string>(StringComparer.Ordinal) { ["summary"] = "5xx rate above threshold" },
             startsAt = new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero),
             generatorURL = "http://prometheus/graph",
         }).ToArray(),

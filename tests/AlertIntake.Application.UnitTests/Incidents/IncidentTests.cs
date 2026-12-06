@@ -70,8 +70,8 @@ public sealed class IncidentTests
     private const string GeneratorUrl = "http://prometheus/graph";
     private static readonly DateTimeOffset StartsAt = new(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset CreatedAt = new(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
-    private static readonly IReadOnlyDictionary<string, string> Labels = new Dictionary<string, string> { ["alertname"] = "High5xx" };
-    private static readonly IReadOnlyDictionary<string, string> Annotations = new Dictionary<string, string> { ["summary"] = "5xx rate high" };
+    private static readonly IReadOnlyDictionary<string, string> Labels = new Dictionary<string, string>(StringComparer.Ordinal) { ["alertname"] = "High5xx" };
+    private static readonly IReadOnlyDictionary<string, string> Annotations = new Dictionary<string, string>(StringComparer.Ordinal) { ["summary"] = "5xx rate high" };
 
     private static Incident CreateIncident(string fingerprint = Fingerprint) =>
         Incident.Create(fingerprint, Labels, Annotations, StartsAt, GeneratorUrl, CreatedAt);

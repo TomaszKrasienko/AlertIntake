@@ -46,3 +46,10 @@ Repositories are not unit tested; they are marked `[ExcludeFromCodeCoverage]` (s
 
 **Why:** They contain no logic by design, so unit tests would only test the storage library.
 **How to apply:** Test the logic in services, with repositories substituted by NSubstitute.
+
+## Do not test framework behavior
+
+Do not write tests for behavior the framework provides (e.g. ASP.NET Core JSON binding, malformed JSON, enum parsing, routing). Integration tests cover only our own behavior: status codes our code decides, persistence, error codes and mappings.
+
+**Why:** Framework behavior is tested by its authors; such tests add noise and slow the suite without protecting our code.
+**How to apply:** e.g. test that an empty fingerprint returns `400` with `code = alerts.invalid_batch` (our validation and mapping), not that `{ not json` returns `400`.

@@ -1,8 +1,9 @@
+using AlertIntake.Application.Alerts.DTOs;
 using FluentValidation;
 
-namespace AlertIntake.Application.Alerts;
+namespace AlertIntake.Application.Alerts.DTOs.Validators;
 
-public sealed class AlertBatchValidator : AbstractValidator<AlertBatch>
+public sealed class AlertBatchValidator : AbstractValidator<AlertBatchDto>
 {
     public const int MaxAlerts = 500;
 

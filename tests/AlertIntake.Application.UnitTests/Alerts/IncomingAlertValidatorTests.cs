@@ -1,4 +1,7 @@
 using AlertIntake.Application.Alerts;
+using AlertIntake.Application.Alerts.DTOs;
+using AlertIntake.Application.Alerts.DTOs.Validators;
+using AlertIntake.Application.Alerts.Enums;
 using FluentValidation.TestHelper;
 using Shouldly;
 
@@ -67,7 +70,7 @@ public sealed class IncomingAlertValidatorTests
     public void GivenTooManyLabels_WhenValidate_ThenLabelsError()
     {
         // Arrange
-        var labels = Enumerable.Range(0, IncomingAlertValidator.MaxLabels + 1).ToDictionary(i => $"k{i}", _ => "v");
+        var labels = Enumerable.Range(0, IncomingAlertValidator.MaxLabels + 1).ToDictionary(i => $"k{i}", _ => "v", StringComparer.Ordinal);
         var alert = ValidAlert() with { Labels = labels };
 
         // Act
@@ -82,7 +85,7 @@ public sealed class IncomingAlertValidatorTests
     public void GivenAnnotationValueLongerThanLimit_WhenValidate_ThenAnnotationsError()
     {
         // Arrange
-        var annotations = new Dictionary<string, string> { ["description"] = new('x', IncomingAlertValidator.MaxValueLength + 1) };
+        var annotations = new Dictionary<string, string>(StringComparer.Ordinal) { ["description"] = new('x', IncomingAlertValidator.MaxValueLength + 1) };
         var alert = ValidAlert() with { Annotations = annotations };
 
         // Act
@@ -97,10 +100,10 @@ public sealed class IncomingAlertValidatorTests
 
     private readonly IncomingAlertValidator _sut = new();
 
-    private static IncomingAlert ValidAlert() =>
+    private static IncomingAlertDto ValidAlert() =>
         new("abc123", AlertStatus.Firing,
-            new Dictionary<string, string> { ["alertname"] = "High5xx" },
-            new Dictionary<string, string>(),
+            new Dictionary<string, string>(StringComparer.Ordinal) { ["alertname"] = "High5xx" },
+            new Dictionary<string, string>(StringComparer.Ordinal),
             new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero),
             "http://prometheus/graph");
 

@@ -1,16 +1,19 @@
+using AlertIntake.Application.Alerts.DTOs;
+using AlertIntake.Application.Alerts.Enums;
 using AlertIntake.Application.Common;
+using AlertIntake.Application.Common.Mappers;
 using AlertIntake.Application.Incidents;
 using FluentValidation;
 using OneOf;
 
-namespace AlertIntake.Application.Alerts;
+namespace AlertIntake.Application.Alerts.Services.Implementations;
 
 public sealed class AlertIntakeService(
     IIncidentRepository repository,
-    IValidator<AlertBatch> validator,
+    IValidator<AlertBatchDto> validator,
     TimeProvider clock) : IAlertIntakeService
 {
-    public OneOf<IntakeResult, ErrorDto> Intake(AlertBatch batch)
+    public OneOf<IntakeResultDto, ErrorDto> Intake(AlertBatchDto batch)
     {
         var validation = validator.Validate(batch);
         if (!validation.IsValid)
@@ -42,6 +45,6 @@ public sealed class AlertIntakeService(
             }
         }
 
-        return new IntakeResult(created, duplicates, ignored);
+        return new IntakeResultDto(created, duplicates, ignored);
     }
 }

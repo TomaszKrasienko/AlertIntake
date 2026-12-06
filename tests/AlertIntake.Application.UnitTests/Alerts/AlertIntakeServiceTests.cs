@@ -1,4 +1,7 @@
 using AlertIntake.Application.Alerts;
+using AlertIntake.Application.Alerts.DTOs;
+using AlertIntake.Application.Alerts.Enums;
+using AlertIntake.Application.Alerts.Services.Implementations;
 using AlertIntake.Application.Incidents;
 using FluentValidation;
 using FluentValidation.Results;
@@ -13,7 +16,7 @@ public sealed class AlertIntakeServiceTests
     public void GivenFiringAlerts_WhenIntake_ThenCreatesIncidentPerAlert()
     {
         // Arrange
-        var batch = new AlertBatch([Alert("a"), Alert("b")]);
+        var batch = new AlertBatchDto([Alert("a"), Alert("b")]);
 
         // Act
         var result = _sut.Intake(batch);
@@ -27,7 +30,7 @@ public sealed class AlertIntakeServiceTests
     public void GivenResolvedAlert_WhenIntake_ThenIgnoresIt()
     {
         // Arrange
-        var batch = new AlertBatch([Alert("a", AlertStatus.Resolved)]);
+        var batch = new AlertBatchDto([Alert("a", AlertStatus.Resolved)]);
 
         // Act
         var result = _sut.Intake(batch);
@@ -42,7 +45,7 @@ public sealed class AlertIntakeServiceTests
     {
         // Arrange
         _repository.TryAddOpen(Arg.Any<Incident>()).Returns(false);
-        var batch = new AlertBatch([Alert("a")]);
+        var batch = new AlertBatchDto([Alert("a")]);
 
         // Act
         var result = _sut.Intake(batch);
@@ -56,7 +59,7 @@ public sealed class AlertIntakeServiceTests
     public void GivenFiringAlert_WhenIntake_ThenIncidentIsOpenWithAlertFieldsAndClockTime()
     {
         // Arrange
-        var batch = new AlertBatch([Alert("a")]);
+        var batch = new AlertBatchDto([Alert("a")]);
 
         // Act
         _sut.Intake(batch);
@@ -72,9 +75,9 @@ public sealed class AlertIntakeServiceTests
     public void GivenInvalidBatch_WhenIntake_ThenReturnsInvalidBatchErrorAndStoresNothing()
     {
         // Arrange
-        _validator.Validate(Arg.Any<AlertBatch>())
+        _validator.Validate(Arg.Any<AlertBatchDto>())
             .Returns(new ValidationResult([new ValidationFailure("Alerts[0].Fingerprint", "required")]));
-        var batch = new AlertBatch([Alert("")]);
+        var batch = new AlertBatchDto([Alert("")]);
 
         // Act
         var result = _sut.Intake(batch);
@@ -91,20 +94,20 @@ public sealed class AlertIntakeServiceTests
     private static readonly DateTimeOffset Now = new(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
 
     private readonly IIncidentRepository _repository = Substitute.For<IIncidentRepository>();
-    private readonly IValidator<AlertBatch> _validator = Substitute.For<IValidator<AlertBatch>>();
+    private readonly IValidator<AlertBatchDto> _validator = Substitute.For<IValidator<AlertBatchDto>>();
     private readonly TimeProvider _clock = Substitute.For<TimeProvider>();
     private readonly AlertIntakeService _sut;
 
     public AlertIntakeServiceTests()
     {
         _clock.GetUtcNow().Returns(Now);
-        _validator.Validate(Arg.Any<AlertBatch>()).Returns(new ValidationResult());
+        _validator.Validate(Arg.Any<AlertBatchDto>()).Returns(new ValidationResult());
         _repository.TryAddOpen(Arg.Any<Incident>()).Returns(true);
         _sut = new AlertIntakeService(_repository, _validator, _clock);
     }
 
-    private static IncomingAlert Alert(string fingerprint, AlertStatus status = AlertStatus.Firing) =>
-        new(fingerprint, status, new Dictionary<string, string>(), new Dictionary<string, string>(),
+    private static IncomingAlertDto Alert(string fingerprint, AlertStatus status = AlertStatus.Firing) =>
+        new(fingerprint, status, new Dictionary<string, string>(StringComparer.Ordinal), new Dictionary<string, string>(StringComparer.Ordinal),
             DateTimeOffset.UnixEpoch, null);
 
     #endregion
