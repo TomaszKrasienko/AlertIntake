@@ -9,11 +9,7 @@
 
 ## Tested by
 ### Unit tests
-<!-- Headers of unit tests - if empty type N/A -->
+<!-- Names of the unit tests added or changed in this PR, one per line as a bullet (the test method names, e.g. GivenX_WhenY_ThenZ). If none, type N/A. -->
 
 ### Integration tests
-<!-- Headers of unit tests - if empty type N/A -->
-
-
-## How to test
-<!-- Steps or commands to verify the change. -->
+<!-- Names of the integration tests added or changed in this PR, one per line as a bullet (the test method names). If none, type N/A. -->

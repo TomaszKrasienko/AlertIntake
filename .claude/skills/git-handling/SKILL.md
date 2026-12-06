@@ -54,7 +54,7 @@ Same arguments as above without `--name`; the type may differ from the branch ty
 Use when the branch's commits are ready for review.
 
 1. Read `.github/pull_request_template.md` and `git log --format='%h %B' <base>..HEAD` plus `git diff --stat <base>...HEAD`.
-2. Write the PR description to a temp file (`mktemp`): keep every `##` and `###` heading of the template in order, replace each `<!-- ... -->` comment with content that follows that comment's instruction (English, concise; `N/A` if a section has nothing), then append the footer lines given in the prompt.
+2. Write the PR description to a temp file (`mktemp`): keep every `##` and `###` heading of the template in order, replace each `<!-- ... -->` comment with content that follows that comment's instruction (English, concise; `N/A` if a section has nothing), for `Tested by`, list the actual test method names (from `git diff <base>...HEAD` on `tests/`), one bullet per test, grouped under Unit/Integration; then append the footer lines given in the prompt.
 3. Run:
 
 ```bash
