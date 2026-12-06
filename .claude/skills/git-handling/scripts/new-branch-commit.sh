@@ -12,13 +12,10 @@
 #   --body     optional commit body (may contain newlines)
 #   --trailer  optional, repeatable; appended verbatim at the end of the message
 set -euo pipefail
+source "$(dirname "$0")/lib.sh"
 
-types='feature|fix|chore|docs|refactor|test'
 type='' name='' subject='' scope='' body=''
 trailers=()
-
-die() { echo "error: $*" >&2; exit 1; }
-
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --type)    type="${2:-}"; shift 2 ;;
@@ -31,40 +28,14 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-[[ "$type" =~ ^($types)$ ]]          || die "--type must be one of: ${types//|/, }"
-[[ "$name" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || die "--name must be kebab-case"
-[[ -z "$scope" || "$scope" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || die "--scope must be kebab-case"
-[[ -n "$subject" ]]                  || die "--subject is required"
-[[ "$subject" != *. ]]               || die "--subject must not end with a period"
+validate_commit_args "$type" "$scope" "$subject"
+[[ "$name" =~ $KEBAB ]] || die "--name must be kebab-case"
 
-header="$type${scope:+($scope)}: $subject"
-(( ${#header} <= 72 )) || die "commit header longer than 72 chars: '$header'"
-
-cd "$(git rev-parse --show-toplevel)"
+repo_root
 branch="$type/$name"
-
 git show-ref --verify --quiet "refs/heads/$branch" && die "branch '$branch' already exists"
 [[ -n "$(git status --porcelain)" ]] || die "nothing to commit"
 
-echo "== verify: dotnet build"
-dotnet build AlertIntake.slnx -nologo -v q
-echo "== verify: dotnet test"
-dotnet test AlertIntake.slnx --no-build -nologo -v q
-
+verify
 git switch -c "$branch"
-
-msg_file="$(mktemp)"
-trap 'rm -f "$msg_file"' EXIT
-{
-  printf '%s\n' "$header"
-  [[ -n "$body" ]] && printf '\n%s\n' "$body"
-  if (( ${#trailers[@]} )); then
-    printf '\n'
-    printf '%s\n' "${trailers[@]}"
-  fi
-} > "$msg_file"
-
-git add -A
-git commit -F "$msg_file"
-echo "== done"
-git log --oneline -1
+commit_all "$HEADER" "$body" ${trailers[@]+"${trailers[@]}"}

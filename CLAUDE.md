@@ -43,13 +43,16 @@ flowchart TD
 
     GT -->|follows| GH
     GH -->|runs| GS[/"scripts/new-branch-commit.sh"/]
+    GH -->|runs| GC[/"scripts/commit.sh"/]
+    GH -->|runs| GP[/"scripts/push-pr.sh"/]
+    GP -->|body follows| PT[/".github/pull_request_template.md"/]
 ```
 
 ## Convention index
 
 Project conventions live in `.claude/conventions/`, one file per topic. Read the relevant file before working in that area.
 
-- [git.md](.claude/conventions/git.md) — conventional branches/commits (`feature|fix|chore|docs|refactor|test`); git operations via `gitter`.
+- [git.md](.claude/conventions/git.md) — conventional branches/commits (`feature|fix|chore|docs|refactor|test`); git operations via `gitter`; draft PRs filled from the template.
 - [process.md](.claude/conventions/process.md) — `feature-plan` is the single orchestrator of planning/exploration skills.
 - [testing.md](.claude/conventions/testing.md) — test-first; test stack (xUnit, Shouldly, NSubstitute); Given_When_Then naming.
 
