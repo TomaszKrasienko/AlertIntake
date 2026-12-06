@@ -1,6 +1,6 @@
 ---
 name: git-handling
-description: Git operations for this repository, executed by the gitter subagent (run only by gitter, never directly). Covers creating a new branch with its first commit, committing on an existing branch, and pushing a branch with a draft pull request via scripts, using Conventional Commits and type-prefixed branch names. If the user asks to commit or create a branch, launch the gitter subagent instead.
+description: Git operations for this repository, executed by the gitter subagent (run only by gitter, never directly). Covers creating a new branch with its first commit, committing on an existing branch, pushing a branch with a draft pull request, and pushing new commits to an existing pull request via scripts, using Conventional Commits and type-prefixed branch names. If the user asks to commit or create a branch, launch the gitter subagent instead.
 user-invocable: false
 ---
 
@@ -68,9 +68,19 @@ Use when the branch's commits are ready for review.
 
 The script refuses on protected branches, branches not named `<type>/<name>`, uncommitted changes, a body missing template headings (`##`/`###`) or still containing template comments, an existing open PR for the branch, or no commits ahead of base. It runs `dotnet build` and `dotnet test`, pushes with `-u origin <branch>`, and opens a **draft** PR. Report the PR URL.
 
+### Push to an existing pull request
+
+Use when the branch already has an open PR and new commits must reach it (e.g. fixes after review).
+
+```bash
+.claude/skills/git-handling/scripts/push.sh
+```
+
+The script refuses on protected branches, branches not named `<type>/<name>`, uncommitted changes, no open PR for the branch (use `push-pr.sh` then), a remote branch that has diverged from `HEAD`, or nothing to push. It runs `dotnet build` and `dotnet test` and pushes with `git push origin <branch>` (never force). It does not edit the PR title or description; report the PR URL and mention that the description may need an update if the new commits change its scope.
+
 Other operations get their own script here when needed; shared helpers (naming validation, verification, commit) live in `scripts/lib.sh`.
 
 ## Rules
 
-- Push only through `push-pr.sh`. Never merge, rebase, reset, force-push, or change remotes. Never commit on or push to `main`, `master` or `release/*`.
+- Push only through `push-pr.sh` (new PR) or `push.sh` (existing PR). Never merge, rebase, reset, force-push, or change remotes. Never commit on or push to `main`, `master` or `release/*`.
 - Never edit project files to make a script pass. If a script fails (validation, build, tests) or the changes contain suspicious files (`.env`, keys, `settings.local.json`), stop and report.

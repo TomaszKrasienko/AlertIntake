@@ -59,6 +59,7 @@ flowchart TD
     GH -->|runs| GS[/"scripts/new-branch-commit.sh"/]
     GH -->|runs| GC[/"scripts/commit.sh"/]
     GH -->|runs| GP[/"scripts/push-pr.sh"/]
+    GH -->|runs| GPU[/"scripts/push.sh"/]
     GP -->|body follows| PT[/".github/pull_request_template.md"/]
 ```
 

@@ -72,5 +72,5 @@ Turns PR review comments into proposed fixes. Small reviews get a plan in the co
 
 ### 6. Wrap up
 
-- Do not commit, push, reply to or resolve threads on GitHub unless the user asks. Commits go through the `gitter` subagent.
+- Do not commit, push, reply to or resolve threads on GitHub unless the user asks. Commits and pushes go through the `gitter` subagent (`commit.sh`, then `push.sh` for the existing PR).
 - Offer to draft replies to the threads (shown in the console first) once the fixes are in.
