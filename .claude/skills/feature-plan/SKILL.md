@@ -33,6 +33,7 @@ Single orchestrator of planning and exploration (see `.claude/conventions/proces
 ### 4. Check for an existing PLAN.md
 
 - If `.claude/documents/<feature-name>/PLAN.md` exists, read it and ask (`AskUserQuestion`): **Update** (keep completed steps, revise the rest), **Overwrite** (new plan from scratch), or **Cancel**. Never overwrite silently.
+- Completed steps come from `.claude/documents/<feature-name>/state.json` (written by `feature-implement`), if it exists. On **Update**, keep `done` steps unchanged and keep `state.json` in sync with renumbered or removed steps; on **Overwrite** with `done` steps, warn the user that built code may no longer match the plan.
 
 ### 5. Write PLAN.md
 

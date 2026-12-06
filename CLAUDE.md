@@ -9,12 +9,14 @@
 - When the user states a general rule or standing preference about this project, use the `capture-convention` skill (`.claude/skills/capture-convention/SKILL.md`).
 - Git operations (branches, commits) go through the `gitter` subagent, which follows the `git-handling` skill and its scripts.
 - Feature documents live in `.claude/documents/<feature-name>/`. `feature-plan` is the only entry point for planning and exploration (see `process.md`): it runs `business-explore` (writes `business-exploration.md`), then `code-explore` (`code-explorator` subagents, report in the conversation, no file), then writes `PLAN.md` starting with unit tests.
+- `feature-implement` is the entry point for implementing a planned feature: one `PLAN.md` step per run, test-first, progress in `.claude/documents/<feature-name>/state.json`, deviations from the plan asked to the user, no commits (git only on request via `gitter`); after the last step it asks whether to archive the feature folder to `.claude/documents/archive/<feature-name>/`.
 
 ## Skill structure
 
 ```mermaid
 flowchart TD
     U([User]) -->|/feature-plan| FP[feature-plan]
+    U -->|/feature-implement| FI[feature-implement]
     U -.->|states a rule| CC[capture-convention]
     U -.->|asks to commit / branch| GT[gitter subagent]
 
@@ -36,10 +38,16 @@ flowchart TD
     CE -->|readiness report, no file| FP
     FP -->|"step 3: writes"| PF[/"PLAN.md"/]
 
+    PF -->|input| FI
+    FI -->|"reads / writes"| ST[/"state.json"/]
+    FI -.->|"all steps done, after asking: moves folder"| AR[/"documents/archive/"/]
+    FI -->|"one step: tests, then code"| SRC[/"src/ and tests/"/]
+    FI -.->|deviation from plan| U
     CC -->|appends| CONV[/".claude/conventions/*.md"/]
     CC -->|updates index| CM[/"CLAUDE.md"/]
     CONV -.->|read by| CX
     CONV -.->|read by| FP
+    CONV -.->|read by| FI
 
     GT -->|follows| GH
     GH -->|runs| GS[/"scripts/new-branch-commit.sh"/]
@@ -52,9 +60,11 @@ flowchart TD
 
 Project conventions live in `.claude/conventions/`, one file per topic. Read the relevant file before working in that area.
 
+- [architecture.md](.claude/conventions/architecture.md) — repositories have no logic (`[ExcludeFromCodeCoverage]`); validation with FluentValidation injected as `IValidator<T>`, every rule with `WithErrorCode` + `WithMessage`; entities with private ctor + static `Create`; no exceptions for control flow, return `OneOf<TResult, ErrorDto>` with an error code; mappings as extension methods.
+- [code-style.md](.claude/conventions/code-style.md) — always braces `{ }` for if/else/loop bodies, one statement per line.
 - [git.md](.claude/conventions/git.md) — conventional branches/commits (`feature|fix|chore|docs|refactor|test`); git operations via `gitter`; draft PRs filled from the template.
 - [process.md](.claude/conventions/process.md) — `feature-plan` is the single orchestrator of planning/exploration skills.
-- [testing.md](.claude/conventions/testing.md) — test-first; test stack (xUnit, Shouldly, NSubstitute); Given_When_Then naming.
+- [testing.md](.claude/conventions/testing.md) — test-first; test stack (xUnit, Shouldly, NSubstitute); `GivenX_WhenY_ThenZ` naming; AAA with `#region Arrange` at the bottom; no DI or repository tests.
 
 ## Guardrails (from README, enforce in code)
 

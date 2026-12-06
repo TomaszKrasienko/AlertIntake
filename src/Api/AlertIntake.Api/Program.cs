@@ -1,8 +1,15 @@
+using AlertIntake.Api.Alertmanager;
+using AlertIntake.Api.Common;
+using AlertIntake.Application;
+using AlertIntake.Application.Alerts;
+using Microsoft.AspNetCore.Mvc;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+builder.Services.AddApplication();
 
 var app = builder.Build();
 
@@ -14,28 +21,24 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
+app.MapPost("/alerts/alertmanager", (AlertmanagerWebhook webhook, IAlertIntakeService intake, ILogger<Program> logger) =>
+    {
+        var outcome = intake.Intake(webhook.ToAlertBatch());
 
-app.MapGet("/weatherforecast", () =>
-{
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
+        if (outcome.TryPickT1(out var error, out var result))
+        {
+            return error.ToValidationProblem();
+        }
+
+        // counts only, never alert content
+        logger.LogInformation(
+            "Alert intake: {Created} created, {Duplicates} duplicates, {Ignored} ignored",
+            result.Created, result.Duplicates, result.Ignored);
+
+        return Results.Accepted();
+    })
+    .WithMetadata(new RequestSizeLimitAttribute(1_048_576));
 
 app.Run();
 
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
+public partial class Program;

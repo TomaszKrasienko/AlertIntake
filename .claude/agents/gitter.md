@@ -3,6 +3,7 @@ name: gitter
 description: Performs git operations for this repository (new branch with first commit, commit on current branch, push with draft PR, Conventional Commits) by following the git-handling skill and its scripts. Pushes only via the skill's script; never merges or force-pushes.
 tools: Bash, Read
 model: haiku
+color: orange
 skills:
   - git-handling
 ---

@@ -19,9 +19,30 @@ var clock = Substitute.For<TimeProvider>();
 result.ShouldBe(expected);
 ```
 
-## Test naming: Given_When_Then
+## Test naming: GivenX_WhenY_ThenZ
 
-Name unit test methods `Given_<state>_When_<action>_Then_<result>`.
+Name test methods `Given<State>_When<Action>_Then<Result>`: three PascalCase segments separated by single underscores.
 
 **Why:** Each name reads as a specification of one behavior.
-**How to apply:** e.g. `Given_expired_lease_When_claim_Then_returns_incident`. Test classes are named `<ClassUnderTest>Tests`.
+**How to apply:** e.g. `GivenExpiredLease_WhenClaim_ThenReturnsIncident`, `GivenFiringAlerts_WhenIntake_ThenCreatesIncidentPerAlert`. Test classes are named `<ClassUnderTest>Tests`.
+
+## Test class layout: AAA and an Arrange region
+
+Put shared test setup (substitutes, fixed values, the system under test, constructor) in a `#region Arrange` at the bottom of the test class. Every test method has explicit `// Arrange`, `// Act` and `// Assert` sections.
+
+**Why:** Test methods read top-down as specifications; plumbing stays out of the way.
+**How to apply:** Fields and the constructor live inside `#region Arrange ... #endregion` after the last test. A section with nothing to do may be omitted (e.g. no `// Arrange` when shared setup is enough), but `// Act` and `// Assert` are always separate.
+
+## Do not unit test DI registration
+
+Do not write unit tests for dependency injection registration (e.g. `AddApplication`).
+
+**Why:** Registration is configuration, not business logic; it is exercised when the app or integration tests start.
+**How to apply:** Plans and implementations skip DI tests; verify registration through a build or an integration test instead.
+
+## Repositories are not unit tested
+
+Repositories are not unit tested; they are marked `[ExcludeFromCodeCoverage]` (see `architecture.md`).
+
+**Why:** They contain no logic by design, so unit tests would only test the storage library.
+**How to apply:** Test the logic in services, with repositories substituted by NSubstitute.
