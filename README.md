@@ -22,7 +22,12 @@ flowchart LR
 
 ## Components
 
-- **Endpoint:** `POST /alerts/alertmanager` with Bearer authentication and deduplication; returns `202` once persisted.
+- **Endpoint:** `POST /alerts/alertmanager` (Alertmanager webhook v4); returns `202` once persisted.
+  - One incident per alert in the group; an alert is a duplicate (no new incident) while an open incident with the same fingerprint exists.
+  - Resolved alerts are accepted (`202`) and ignored.
+  - Malformed payloads return `400` (problem details with an error `code`, e.g. `alerts.invalid_batch`); the whole batch is rejected and nothing is stored. Body limit 1 MB, at most 500 alerts per batch.
+  - No authentication yet (planned as a separate feature): the endpoint must only be reachable from a trusted network.
+- **Validation:** FluentValidation validators in the Application project; expected failures are returned as `OneOf<TResult, ErrorDto>`, not thrown.
 - **Repository:** in-memory incident store registered as a singleton (thread-safe). Incidents are lost on restart and only a single instance is supported; durable storage (e.g. PostgreSQL) is a later decision.
 - **Worker:** atomically claims incidents from the repository, with a lease and up to 3 attempts.
 - **Workflow:** collects evidence, diagnoses the issue, edits code on a new branch, runs build and tests, and opens a draft PR.
@@ -34,6 +39,7 @@ flowchart LR
 - `src/Workflows/AlertIntake.AnalysisWorkflow` — Microsoft Agent Framework analysis workflow.
 - `src/Core/AlertIntake.Application` — application logic used by the API. Separate Domain and Infrastructure projects may be split out later.
 - `tests/AlertIntake.Application.UnitTests` — unit tests (xUnit, Shouldly, NSubstitute).
+- `tests/AlertIntake.Api.IntegrationTests` — API integration tests (`WebApplicationFactory`, xUnit, Shouldly).
 
 ## Guardrails
 

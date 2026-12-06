@@ -1,0 +1,6 @@
+namespace AlertIntake.Application.Incidents;
+
+public enum IncidentStatus
+{
+    Open
+}
