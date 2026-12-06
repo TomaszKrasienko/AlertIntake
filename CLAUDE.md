@@ -9,6 +9,7 @@
 - When the user states a general rule or standing preference about this project, use the `capture-convention` skill (`.claude/skills/capture-convention/SKILL.md`).
 - Git operations (branches, commits) go through the `gitter` subagent, which follows the `git-handling` skill and its scripts.
 - Feature documents live in `.claude/documents/<feature-name>/`. `feature-plan` is the only entry point for planning and exploration (see `process.md`): it runs `business-explore` (writes `business-exploration.md`), then `code-explore` (`code-explorator` subagents, report in the conversation, no file), then writes `PLAN.md` starting with unit tests.
+- `pr-comments` is the entry point for resolving PR review comments: up to 5 threads with no design decision get a plan in the console (applied after approval); more than that, or any design decision, goes to `feature-plan` as `pr-<n>-review`.
 - `feature-implement` is the entry point for implementing a planned feature: one `PLAN.md` step per run, test-first, progress in `.claude/documents/<feature-name>/state.json`, deviations from the plan asked to the user, no commits (git only on request via `gitter`); after the last step it asks whether to archive the feature folder to `.claude/documents/archive/<feature-name>/`.
 
 ## Skill structure
@@ -17,6 +18,7 @@
 flowchart TD
     U([User]) -->|/feature-plan| FP[feature-plan]
     U -->|/feature-implement| FI[feature-implement]
+    U -->|/pr-comments| PC[pr-comments]
     U -.->|states a rule| CC[capture-convention]
     U -.->|asks to commit / branch| GT[gitter subagent]
 
@@ -49,6 +51,10 @@ flowchart TD
     CONV -.->|read by| FP
     CONV -.->|read by| FI
 
+    PC -.->|"small: plan in console, applies after approval"| SRC
+    PC -->|"large: runs as pr-n-review"| FP
+    PC -.->|general rule in a comment| CC
+
     GT -->|follows| GH
     GH -->|runs| GS[/"scripts/new-branch-commit.sh"/]
     GH -->|runs| GC[/"scripts/commit.sh"/]
@@ -64,8 +70,8 @@ Project conventions live in `.claude/conventions/`, one file per topic. Read the
 - [build.md](.claude/conventions/build.md) — central package management (`Directory.Packages.props`, no `Version` in `.csproj`); shared settings in `Directory.Build.props` / `tests/Directory.Build.props`; `TreatWarningsAsErrors`, fix warnings instead of suppressing; `.editorconfig` + `EnforceCodeStyleInBuild` + Meziantou.Analyzer in every build.
 - [code-style.md](.claude/conventions/code-style.md) — always braces `{ }` for if/else/loop bodies, one statement per line; one top-level type per file (private nested types excepted).
 - [git.md](.claude/conventions/git.md) — conventional branches/commits (`feature|fix|chore|docs|refactor|test`); git operations via `gitter`; draft PRs filled from the template.
-- [process.md](.claude/conventions/process.md) — `feature-plan` is the single orchestrator of planning/exploration skills.
-- [testing.md](.claude/conventions/testing.md) — test-first; test stack (xUnit, Shouldly, NSubstitute); `GivenX_WhenY_ThenZ` naming; AAA with `#region Arrange` at the bottom; no DI, repository or framework-behavior tests.
+- [process.md](.claude/conventions/process.md) — `feature-plan` is the single orchestrator of planning/exploration skills; `feature-implement` one step at a time; `pr-comments` for PR review comments (console plan or `feature-plan`).
+- [testing.md](.claude/conventions/testing.md) — test-first; test stack (xUnit, Shouldly, NSubstitute); `GivenX_WhenY_ThenZ` naming; AAA with `#region Arrange` at the bottom; no DI, repository or framework-behavior tests; no raw JSON strings or JSON-text assertions (typed objects, serialize/deserialize).
 
 ## Guardrails (from README, enforce in code)
 

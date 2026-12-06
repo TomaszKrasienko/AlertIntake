@@ -53,3 +53,10 @@ Do not write tests for behavior the framework provides (e.g. ASP.NET Core JSON b
 
 **Why:** Framework behavior is tested by its authors; such tests add noise and slow the suite without protecting our code.
 **How to apply:** e.g. test that an empty fingerprint returns `400` with `code = alerts.invalid_batch` (our validation and mapping), not that `{ not json` returns `400`.
+
+## No raw JSON in tests
+
+Never write raw JSON strings in tests. Build request and response bodies from typed objects (an existing DTO or a private record in the test class) and serialize them. Do not assert on serialized JSON text (e.g. `ShouldContain` on a body); deserialize it and assert on typed values.
+
+**Why:** Raw JSON and string assertions are brittle (formatting, property order, escaping) and hide typos in property names; typed objects keep tests refactor-safe and readable.
+**How to apply:** e.g. a stub returning problem details uses `JsonSerializer.Serialize(new ProblemBody(...))` with a `private sealed record ProblemBody(...)` in `#region Arrange`; a test checking a sent request body does `JsonSerializer.Deserialize<AlertmanagerWebhookRequestDto>(body, JsonSerializerOptions.Web)` and asserts on its properties.
