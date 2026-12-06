@@ -15,5 +15,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/AlertIntake.Api.IntegrationTests/AlertIntake.Api.IntegrationTests.csproj" />
     <Project Path="tests/AlertIntake.Application.UnitTests/AlertIntake.Application.UnitTests.csproj" />
+    <Project Path="tests/AlertIntake.Ui.UnitTests/AlertIntake.Ui.UnitTests.csproj" />
   </Folder>
 </Solution>
