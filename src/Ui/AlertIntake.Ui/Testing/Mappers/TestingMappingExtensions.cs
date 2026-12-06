@@ -5,9 +5,6 @@ namespace AlertIntake.Ui.Testing.Mappers;
 
 public static class TestingMappingExtensions
 {
-    private const string Receiver = "alert-intake";
-    private const string GeneratorUrl = "http://prometheus/graph";
-
     public static AlertmanagerWebhookRequestDto ToWebhookRequest(this TestAlertFormDto form, DateTimeOffset startsAt)
     {
         var status = form.Status.ToWebhookStatus();
@@ -22,19 +19,19 @@ public static class TestingMappingExtensions
             },
             new Dictionary<string, string>(StringComparer.Ordinal) { ["summary"] = form.Summary },
             startsAt,
-            GeneratorUrl);
+            AlertmanagerWebhook.GeneratorUrl);
 
         return new AlertmanagerWebhookRequestDto(
-            "4",
+            AlertmanagerWebhook.Version,
             $"{{}}:{{alertname=\"{form.AlertName}\"}}",
             status,
-            Receiver,
+            AlertmanagerWebhook.Receiver,
             [alert]);
     }
 
     private static string ToWebhookStatus(this TestAlertStatus status) => status switch
     {
-        TestAlertStatus.Resolved => "resolved",
-        _ => "firing",
+        TestAlertStatus.Resolved => AlertmanagerWebhook.ResolvedStatus,
+        _ => AlertmanagerWebhook.FiringStatus,
     };
 }

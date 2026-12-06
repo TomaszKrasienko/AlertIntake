@@ -1,3 +1,4 @@
+using AlertIntake.Ui.Testing;
 using AlertIntake.Ui.Testing.DTOs;
 using AlertIntake.Ui.Testing.Enums;
 using AlertIntake.Ui.Testing.Mappers;
@@ -17,9 +18,9 @@ public sealed class TestingMappingExtensionsTests
         var webhook = form.ToWebhookRequest(_startsAt);
 
         // Assert
-        webhook.Version.ShouldBe("4");
-        webhook.Status.ShouldBe("firing");
-        webhook.Receiver.ShouldBe("alert-intake");
+        webhook.Version.ShouldBe(AlertmanagerWebhook.Version);
+        webhook.Status.ShouldBe(AlertmanagerWebhook.FiringStatus);
+        webhook.Receiver.ShouldBe(AlertmanagerWebhook.Receiver);
         webhook.GroupKey.ShouldBe("{}:{alertname=\"High5xx\"}");
         webhook.Alerts.Count.ShouldBe(1);
     }
@@ -34,13 +35,13 @@ public sealed class TestingMappingExtensionsTests
         var alert = form.ToWebhookRequest(_startsAt).Alerts[0];
 
         // Assert
-        alert.Status.ShouldBe("firing");
-        alert.Fingerprint.ShouldBe("abc123");
-        alert.Labels["alertname"].ShouldBe("High5xx");
-        alert.Labels["service"].ShouldBe("orders");
-        alert.Annotations["summary"].ShouldBe("5xx rate above threshold");
+        alert.Status.ShouldBe(AlertmanagerWebhook.FiringStatus);
+        alert.Fingerprint.ShouldBe(form.Fingerprint);
+        alert.Labels["alertname"].ShouldBe(form.AlertName);
+        alert.Labels["service"].ShouldBe(form.Service);
+        alert.Annotations["summary"].ShouldBe(form.Summary);
         alert.StartsAt.ShouldBe(_startsAt);
-        alert.GeneratorUrl.ShouldBe("http://prometheus/graph");
+        alert.GeneratorUrl.ShouldBe(AlertmanagerWebhook.GeneratorUrl);
     }
 
     [Fact]
@@ -53,8 +54,8 @@ public sealed class TestingMappingExtensionsTests
         var webhook = form.ToWebhookRequest(_startsAt);
 
         // Assert
-        webhook.Status.ShouldBe("resolved");
-        webhook.Alerts[0].Status.ShouldBe("resolved");
+        webhook.Status.ShouldBe(AlertmanagerWebhook.ResolvedStatus);
+        webhook.Alerts[0].Status.ShouldBe(AlertmanagerWebhook.ResolvedStatus);
     }
 
     #region Arrange
