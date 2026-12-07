@@ -60,6 +60,8 @@ flowchart TD
     GH -->|runs| GC[/"scripts/commit.sh"/]
     GH -->|runs| GP[/"scripts/push-pr.sh"/]
     GH -->|runs| GPU[/"scripts/push.sh"/]
+    GH -->|runs| GRC[/"scripts/reply-comments.sh"/]
+    PC -.->|"after push: Done / justification per thread"| GT
     GP -->|body follows| PT[/".github/pull_request_template.md"/]
 ```
 

@@ -1,6 +1,6 @@
 ---
 name: git-handling
-description: Git operations for this repository, executed by the gitter subagent (run only by gitter, never directly). Covers creating a new branch with its first commit, committing on an existing branch, pushing a branch with a draft pull request, and pushing new commits to an existing pull request via scripts, using Conventional Commits and type-prefixed branch names. If the user asks to commit or create a branch, launch the gitter subagent instead.
+description: Git operations for this repository, executed by the gitter subagent (run only by gitter, never directly). Covers creating a new branch with its first commit, committing on an existing branch, pushing a branch with a draft pull request, pushing new commits to an existing pull request, and replying to addressed review threads via scripts, using Conventional Commits and type-prefixed branch names. If the user asks to commit or create a branch, launch the gitter subagent instead.
 user-invocable: false
 ---
 
@@ -78,9 +78,32 @@ Use when the branch already has an open PR and new commits must reach it (e.g. f
 
 The script refuses on protected branches, branches not named `<type>/<name>`, uncommitted changes, no open PR for the branch (use `push-pr.sh` then), a remote branch that has diverged from `HEAD`, or nothing to push. It runs `dotnet build` and `dotnet test` and pushes with `git push origin <branch>` (never force). After pushing, it updates the PR description (title unchanged): under a `## After review` section it adds one bullet per pushed commit (`<header> (<short hash>)`) with the commit body's bullets nested below, plus a `Tests added:` bullet with the new test method names. The section is created before the footer (`🤖 Generated with ...`) if missing; later review rounds append to it (`scripts/after-review.awk`). Write commit bodies as bullet lists so the section reads well. Report the PR URL.
 
+### Reply to addressed review threads
+
+Use after review fixes are pushed (`push.sh`), for every review thread that was handled.
+
+1. Write a JSON file (`mktemp`) with one entry per handled thread, using the thread's top-level review comment id:
+
+   ```json
+   [
+     {"commentId": 4816228614, "reply": "Done"},
+     {"commentId": 4816233370, "reply": "Not applied: <why the comment is incorrect or does not apply here>"}
+   ]
+   ```
+
+   - `"Done"` (exactly) when the comment was fixed as requested.
+   - Otherwise a short justification (English, at least 20 characters) of why the comment is incorrect or was not applied. The ids and the Done/justification decision come from the prompt; do not decide them yourself.
+2. Run:
+
+```bash
+.claude/skills/git-handling/scripts/reply-comments.sh --replies-file "$replies"
+```
+
+The script refuses when the branch has no open PR, has unpushed or uncommitted changes, an id is not a top-level review comment of that PR, or a non-"Done" reply is shorter than 20 characters; it validates every entry before posting any. It posts each reply into its thread and never resolves threads. Report the reply URLs.
+
 Other operations get their own script here when needed; shared helpers (naming validation, verification, commit) live in `scripts/lib.sh`.
 
 ## Rules
 
-- Push only through `push-pr.sh` (new PR) or `push.sh` (existing PR). Never merge, rebase, reset, force-push, or change remotes. Never commit on or push to `main`, `master` or `release/*`.
+- Push only through `push-pr.sh` (new PR) or `push.sh` (existing PR). Comment on a PR only through `reply-comments.sh`. Never merge, rebase, reset, force-push, or change remotes. Never commit on or push to `main`, `master` or `release/*`.
 - Never edit project files to make a script pass. If a script fails (validation, build, tests) or the changes contain suspicious files (`.env`, keys, `settings.local.json`), stop and report.

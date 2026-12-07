@@ -1,6 +1,6 @@
 ---
 name: pr-comments
-description: Entry point for resolving review comments on a pull request. Use when the user invokes /pr-comments [PR number] or asks to handle, resolve or address PR comments ("na PR są komentarze", "rozwiąż komentarze z PR", "popraw uwagi z review"). Reads unresolved review threads, proposes a fix per thread, and either shows a plan in the console (small review) or hands off to feature-plan (large review). Does not commit or reply on GitHub without asking.
+description: Entry point for resolving review comments on a pull request. Use when the user invokes /pr-comments [PR number] or asks to handle, resolve or address PR comments ("na PR są komentarze", "rozwiąż komentarze z PR", "popraw uwagi z review"). Reads unresolved review threads, proposes a fix per thread, and either shows a plan in the console (small review) or hands off to feature-plan (large review). Does not commit or push without asking; after the push it replies "Done" or a justification on each handled thread (via gitter).
 ---
 
 # pr-comments
@@ -72,5 +72,5 @@ Turns PR review comments into proposed fixes. Small reviews get a plan in the co
 
 ### 6. Wrap up
 
-- Do not commit, push, reply to or resolve threads on GitHub unless the user asks. Commits and pushes go through the `gitter` subagent (`commit.sh`, then `push.sh` for the existing PR).
-- Offer to draft replies to the threads (shown in the console first) once the fixes are in.
+- Do not commit or push unless the user asks. Commits and pushes go through the `gitter` subagent (`commit.sh`, then `push.sh` for the existing PR).
+- After the fixes are pushed, every handled thread gets a reply via `gitter` (`reply-comments.sh`): `Done` when fixed as requested, otherwise a short justification (English) of why the comment is incorrect or was not applied. Show the planned replies in the console first and post them once the user approves. Never resolve threads; that is the reviewer's call.
