@@ -1,0 +1,121 @@
+@page "/testing-workflow"
+@rendermode InteractiveServer
+@using System.Text.Json
+@using AlertIntake.Ui.Common
+@using AlertIntake.Ui.Testing.DTOs
+@using AlertIntake.Ui.Testing.Enums
+@using AlertIntake.Ui.Testing.Mappers
+@using AlertIntake.Ui.Testing.Services
+@inject ITestAlertSender Sender
+@inject TimeProvider Clock
+
+<PageTitle>Testing workflow</PageTitle>
+
+<h1>Testing workflow</h1>
+<p>Generate an Alertmanager webhook (v4) and send it to <code>POST /alerts/alertmanager</code>.</p>
+
+<div class="test-alert-form">
+<EditForm Model="_form" OnSubmit="SendAsync" FormName="test-alert">
+    <label>
+        Alert name
+        <InputText @bind-Value="_form.AlertName" />
+    </label>
+    <label>
+        Service
+        <InputText @bind-Value="_form.Service" />
+    </label>
+    <label>
+        Summary
+        <InputText @bind-Value="_form.Summary" />
+    </label>
+    <label>
+        Status
+        <InputSelect @bind-Value="_form.Status">
+            @foreach (var status in Enum.GetValues<TestAlertStatus>())
+            {
+                <option value="@status">@status</option>
+            }
+        </InputSelect>
+    </label>
+    <label>
+        Fingerprint
+        <span class="fingerprint">
+            <InputText @bind-Value="_form.Fingerprint" />
+            <button type="button" @onclick="NewFingerprint">New</button>
+        </span>
+    </label>
+
+    <div class="actions">
+        <button type="submit" disabled="@_sending">@(_sending ? "Sending..." : "Send alert")</button>
+    </div>
+</EditForm>
+</div>
+
+@if (_result is not null)
+{
+    <div class="result success">API responded @_result.StatusCode (Accepted).</div>
+}
+
+@if (_error is not null)
+{
+    <div class="result failure">
+        <strong>@_error.Code</strong>: @_error.Message
+        @if (_error.Details.Count > 0)
+        {
+            <ul>
+                @foreach (var (field, messages) in _error.Details)
+                {
+                    @foreach (var message in messages)
+                    {
+                        <li><code>@field</code>: @message</li>
+                    }
+                }
+            </ul>
+        }
+    </div>
+}
+
+@if (_lastPayload is not null)
+{
+    <h2>Last sent payload</h2>
+    <pre class="payload">@_lastPayload</pre>
+}
+
+@code {
+    private static readonly JsonSerializerOptions PayloadJsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+
+    private readonly TestAlertFormDto _form = new() { Fingerprint = CreateFingerprint() };
+    private bool _sending;
+    private SendAlertResultDto? _result;
+    private ErrorDto? _error;
+    private string? _lastPayload;
+
+    private void NewFingerprint()
+    {
+        _form.Fingerprint = CreateFingerprint();
+    }
+
+    private async Task SendAsync()
+    {
+        _sending = true;
+        _result = null;
+        _error = null;
+
+        var webhook = _form.ToWebhookRequest(Clock.GetUtcNow());
+        _lastPayload = JsonSerializer.Serialize(webhook, PayloadJsonOptions);
+
+        var outcome = await Sender.SendAsync(webhook, CancellationToken.None);
+        if (outcome.TryPickT1(out var error, out var result))
+        {
+            _error = error;
+        }
+        else
+        {
+            _result = result;
+        }
+
+        _sending = false;
+    }
+
+    private static string CreateFingerprint() => Guid.NewGuid().ToString("N")[..16];
+}

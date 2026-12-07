@@ -4,4 +4,8 @@
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="OneOf" />
+  </ItemGroup>
+
 </Project>

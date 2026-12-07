@@ -13,3 +13,10 @@
 
 **Why:** Small, reviewable increments that follow the plan and conventions; the user decides on every change of design and on when to commit.
 **How to apply:** Run `/feature-implement <feature-name> [step]`. Completed steps are read from `state.json`, not from `PLAN.md`. Commits happen only when the user asks, via `gitter`. When the last step is done, `feature-implement` asks whether to archive the feature folder to `.claude/documents/archive/<feature-name>/`.
+
+## pr-comments resolves PR review comments
+
+`pr-comments` is the entry point for resolving review comments on a pull request. A small review (at most 5 unresolved threads, no design or business decision) gets a plan in the console and is applied after the user approves; a large review (more than 5 threads or any design/business decision) is handed off to `feature-plan` as feature `pr-<n>-review`.
+
+**Why:** Small fixes do not need the full planning workflow, while large reviews stay consistent with how features are planned.
+**How to apply:** Run `/pr-comments [PR number]`. The console plan is the only planning that happens outside `feature-plan`; anything larger goes through `feature-plan` and `feature-implement`. No commits or GitHub replies without asking.

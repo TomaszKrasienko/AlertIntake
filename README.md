@@ -35,10 +35,11 @@ flowchart LR
 ## Project layout
 
 - `src/Api/AlertIntake.Api` — ASP.NET Core Web API (alert endpoint).
-- `src/Ui/AlertIntake.Ui` — Blazor Web App (Interactive Server).
+- `src/Ui/AlertIntake.Ui` — Blazor Web App (Interactive Server). The **Testing workflow** tab (`/testing-workflow`) generates an Alertmanager webhook (v4) from a form (alert name, service, summary, status, fingerprint) and posts it to the API at `AlertIntakeApi:BaseUrl`; it shows the response (`202` or the error `code` with details) and the sent payload. No client-side validation, so invalid alerts can be sent on purpose.
 - `src/Workflows/AlertIntake.AnalysisWorkflow` — Microsoft Agent Framework analysis workflow.
 - `src/Core/AlertIntake.Application` — application logic used by the API. Separate Domain and Infrastructure projects may be split out later.
 - `tests/AlertIntake.Application.UnitTests` — unit tests (xUnit, Shouldly, NSubstitute).
+- `tests/AlertIntake.Ui.UnitTests` — UI unit tests (test alert mapping and sender).
 - `tests/AlertIntake.Api.IntegrationTests` — API integration tests (`WebApplicationFactory`, xUnit, Shouldly).
 
 ## Guardrails
