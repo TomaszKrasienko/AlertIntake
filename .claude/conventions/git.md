@@ -19,4 +19,4 @@ Perform git operations (branches, commits) through the `gitter` subagent, which 
 Open pull requests as drafts; gitter writes the description following `.github/pull_request_template.md` (every section filled in). The user maintains the template itself.
 
 **Why:** Consistent PR descriptions in a structure the user controls; draft until the user marks it ready.
-**How to apply:** Edit the template to change the PR structure; `push-pr.sh` rejects bodies that miss a template heading or keep template comments. New commits for a PR that already exists are pushed with `push.sh` (never force-push).
+**How to apply:** Edit the template to change the PR structure; `push-pr.sh` rejects bodies that miss a template heading or keep template comments. New commits for a PR that already exists are pushed with `push.sh` (never force-push), which appends them as bullets to a `## After review` section of the PR description (commit headers, their body bullets, and added test names).

@@ -76,7 +76,7 @@ Use when the branch already has an open PR and new commits must reach it (e.g. f
 .claude/skills/git-handling/scripts/push.sh
 ```
 
-The script refuses on protected branches, branches not named `<type>/<name>`, uncommitted changes, no open PR for the branch (use `push-pr.sh` then), a remote branch that has diverged from `HEAD`, or nothing to push. It runs `dotnet build` and `dotnet test` and pushes with `git push origin <branch>` (never force). It does not edit the PR title or description; report the PR URL and mention that the description may need an update if the new commits change its scope.
+The script refuses on protected branches, branches not named `<type>/<name>`, uncommitted changes, no open PR for the branch (use `push-pr.sh` then), a remote branch that has diverged from `HEAD`, or nothing to push. It runs `dotnet build` and `dotnet test` and pushes with `git push origin <branch>` (never force). After pushing, it updates the PR description (title unchanged): under a `## After review` section it adds one bullet per pushed commit (`<header> (<short hash>)`) with the commit body's bullets nested below, plus a `Tests added:` bullet with the new test method names. The section is created before the footer (`🤖 Generated with ...`) if missing; later review rounds append to it (`scripts/after-review.awk`). Write commit bodies as bullet lists so the section reads well. Report the PR URL.
 
 Other operations get their own script here when needed; shared helpers (naming validation, verification, commit) live in `scripts/lib.sh`.
 
