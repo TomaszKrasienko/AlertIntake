@@ -1,4 +1,5 @@
 using AlertIntake.Application.Incidents.DTOs;
+using AlertIntake.Application.Logs.DTOs;
 
 namespace AlertIntake.Application.Incidents.Mappers;
 
@@ -13,5 +14,18 @@ public static class IncidentsMappingExtensions
             incident.Annotations,
             incident.StartsAt,
             incident.GeneratorUrl,
-            incident.CreatedAt);
+            incident.CreatedAt,
+            incident.NeedsHumanReason,
+            incident.Evidence?.ToDto());
+
+    private static LogEvidenceDto ToDto(this LogEvidence evidence) =>
+        new(
+            evidence.Status,
+            evidence.Reason,
+            evidence.Entries.Select(entry => new LogEntryDto(entry.Timestamp, entry.Level, entry.Message)).ToArray(),
+            evidence.Truncated,
+            evidence.CollectedAt);
+
+    public static IReadOnlyList<EvidenceEntry> ToEvidenceEntries(this IReadOnlyList<LogEntryDto> entries) =>
+        entries.Select(entry => new EvidenceEntry(entry.Timestamp, entry.Level, entry.Message)).ToArray();
 }

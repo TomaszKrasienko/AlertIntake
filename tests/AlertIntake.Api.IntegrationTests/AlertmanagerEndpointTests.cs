@@ -3,14 +3,13 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using AlertIntake.Application.Alerts;
 using AlertIntake.Application.Incidents;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
 namespace AlertIntake.Api.IntegrationTests;
 
-public sealed class AlertmanagerEndpointTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public sealed class AlertmanagerEndpointTests(AlertIntakeApiFactory factory)
+    : IClassFixture<AlertIntakeApiFactory>
 {
     [Fact]
     public async Task GivenFiringAlerts_WhenPostAlerts_Then202AndIncidentsStored()

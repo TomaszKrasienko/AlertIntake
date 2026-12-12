@@ -1,3 +1,4 @@
+using AlertIntake.AnalysisWorkflow;
 using AlertIntake.Api.Alertmanager.DTOs;
 using AlertIntake.Api.Alertmanager.Mappers;
 using AlertIntake.Api.Common.Mappers;
@@ -21,6 +22,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddApplication();
 builder.Services.AddOptions<LogOptions>().BindConfiguration(LogOptions.SectionName);
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddAnalysisWorkflow();
 
 var app = builder.Build();
 
@@ -32,9 +34,9 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.MapPost("/alerts/alertmanager", (AlertmanagerWebhookRequestDto webhook, IAlertIntakeService intake, ILogger<Program> logger) =>
+app.MapPost("/alerts/alertmanager", (AlertmanagerWebhookRequestDto webhook, IAlertIntakeService alertIntakeService, ILogger<Program> logger) =>
     {
-        var outcome = intake.Intake(webhook.ToAlertBatch());
+        var outcome = alertIntakeService.Intake(webhook.ToAlertBatch());
 
         if (outcome.TryPickT1(out var error, out var result))
         {
@@ -50,25 +52,25 @@ app.MapPost("/alerts/alertmanager", (AlertmanagerWebhookRequestDto webhook, IAle
     })
     .WithMetadata(new RequestSizeLimitAttribute(1_048_576));
 
-app.MapGet("/alerts", (IIncidentQueryService incidents) =>
-    Results.Ok(incidents.GetAll().Select(incident => incident.ToResponse())));
+app.MapGet("/alerts", (IIncidentQueryService incidentQueryService) =>
+    Results.Ok(incidentQueryService.GetAll().Select(incident => incident.ToResponse())));
 
-app.MapGet("/alerts/{id:guid}", (Guid id, IIncidentQueryService incidents) =>
+app.MapGet("/alerts/{id:guid}", (Guid id, IIncidentQueryService incidentQueryService) =>
 {
-    var outcome = incidents.GetById(id);
+    var outcome = incidentQueryService.GetById(id);
 
     if (outcome.TryPickT1(out var error, out var incident))
     {
         return error.ToNotFoundProblem();
     }
 
-    return Results.Ok(incident.ToResponse());
+    return Results.Ok(incident.ToDetailsResponse());
 });
 
 // parameters are nullable so that a missing value gets our validation error with a code
-app.MapGet("/logs", async (string? service, string? environment, DateTimeOffset? at, ILogRetrievalService logs, CancellationToken cancellationToken) =>
+app.MapGet("/logs", async (string? service, string? environment, DateTimeOffset? at, ILogRetrievalService logRetrievalService, CancellationToken cancellationToken) =>
 {
-    var outcome = await logs.GetAsync(new GetLogsDto(service ?? string.Empty, environment, at ?? default), cancellationToken).ConfigureAwait(false);
+    var outcome = await logRetrievalService.GetAsync(new GetLogsDto(service ?? string.Empty, environment, at ?? default), cancellationToken).ConfigureAwait(false);
 
     if (outcome.TryPickT1(out var error, out var result))
     {

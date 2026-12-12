@@ -96,13 +96,60 @@ else if (_state is { Status: AlertListStatus.Loaded })
                 <dd>@value</dd>
             }
         </dl>
+
+        @{
+            var evidence = _details.ToEvidenceView();
+        }
+        <h3>Evidence</h3>
+        @switch (evidence.State)
+        {
+            case EvidenceViewState.NotCollectedYet:
+                <p>Not collected yet. Select the alert again in a moment.</p>
+                break;
+            case EvidenceViewState.NeedsHuman:
+                <p class="failure">Needs a human: @evidence.Reason</p>
+                break;
+            case EvidenceViewState.NoLogsFound:
+                <p>No logs found.</p>
+                break;
+            case EvidenceViewState.NotCollectable:
+                <p>Logs could not be collected: @evidence.Reason</p>
+                break;
+        }
+
+        @if (evidence.Entries.Count > 0)
+        {
+            @if (evidence.Truncated)
+            {
+                <p>Some logs were cut or left out because of the limits.</p>
+            }
+            <table>
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Level</th>
+                        <th>Message</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var entry in evidence.Entries)
+                    {
+                        <tr>
+                            <td>@entry.Timestamp.ToString("u")</td>
+                            <td>@entry.Level</td>
+                            <td class="message">@entry.Message</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
     </section>
 }
 
 @code {
     private readonly CancellationTokenSource _disposal = new();
     private AlertListStateDto? _state;
-    private AlertDto? _details;
+    private AlertDetailsDto? _details;
     private ErrorDto? _detailsError;
     private Guid? _selectedId;
     private bool _loading;

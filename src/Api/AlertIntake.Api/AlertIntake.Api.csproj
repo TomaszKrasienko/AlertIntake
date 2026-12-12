@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Core\AlertIntake.Application\AlertIntake.Application.csproj" />
+    <ProjectReference Include="..\..\Workflows\AlertIntake.AnalysisWorkflow\AlertIntake.AnalysisWorkflow.csproj" />
     <ProjectReference Include="..\..\Infrastructure\AlertIntake.Infrastructure\AlertIntake.Infrastructure.csproj" />
   </ItemGroup>
 

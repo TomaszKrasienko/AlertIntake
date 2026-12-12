@@ -1,0 +1,222 @@
+{
+  "feature": "log-evidence",
+  "plan": "PLAN.md",
+  "updatedAt": "2026-12-12T13:14:47Z",
+  "steps": [
+    {
+      "number": 1,
+      "title": "Signal a new incident",
+      "status": "done",
+      "startedAt": "2026-12-12T12:44:20Z",
+      "completedAt": "2026-12-12T12:44:52Z",
+      "files": {
+        "created": [
+          "src/Core/AlertIntake.Application/Incidents/Services/IIncidentQueue.cs",
+          "src/Core/AlertIntake.Application/Incidents/Services/Implementations/InMemoryIncidentQueue.cs"
+        ],
+        "modified": [
+          "src/Core/AlertIntake.Application/Alerts/Services/Implementations/AlertIntakeService.cs",
+          "src/Core/AlertIntake.Application/DependencyInjection.cs",
+          "tests/AlertIntake.Application.UnitTests/Alerts/AlertIntakeServiceTests.cs"
+        ]
+      },
+      "verification": {
+        "red": "dotnet test tests/AlertIntake.Application.UnitTests: 1 failed, 58 passed",
+        "green": "dotnet test tests/AlertIntake.Application.UnitTests: 59 passed",
+        "solution": "dotnet build AlertIntake.slnx: 0 warnings; dotnet test AlertIntake.slnx: 88 passed"
+      },
+      "deviations": []
+    },
+    {
+      "number": 2,
+      "title": "Workflow skeleton and background worker",
+      "status": "done",
+      "startedAt": "2026-12-12T12:49:58Z",
+      "completedAt": "2026-12-12T12:51:42Z",
+      "files": {
+        "created": [
+          "src/Workflows/AlertIntake.AnalysisWorkflow/Analysis/Services/IAnalysisRunner.cs",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/Analysis/Services/Implementations/AnalysisRunner.cs",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/Analysis/Services/Implementations/IncidentProcessor.cs",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/Analysis/Executors/EvidenceExecutor.cs",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/Analysis/Workers/AnalysisWorker.cs",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/DependencyInjection.cs",
+          "tests/AlertIntake.AnalysisWorkflow.UnitTests/AlertIntake.AnalysisWorkflow.UnitTests.csproj",
+          "tests/AlertIntake.AnalysisWorkflow.UnitTests/Analysis/IncidentProcessorTests.cs"
+        ],
+        "modified": [
+          "Directory.Packages.props",
+          "AlertIntake.slnx",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/AlertIntake.AnalysisWorkflow.csproj",
+          "src/Api/AlertIntake.Api/AlertIntake.Api.csproj",
+          "src/Api/AlertIntake.Api/Program.cs"
+        ]
+      },
+      "verification": {
+        "red": "dotnet test tests/AlertIntake.AnalysisWorkflow.UnitTests: 2 failed",
+        "green": "dotnet test tests/AlertIntake.AnalysisWorkflow.UnitTests: 2 passed",
+        "solution": "dotnet build AlertIntake.slnx: 0 warnings; dotnet test AlertIntake.slnx: 90 passed",
+        "manual": "API run locally, one alert sent: 'Analysis started for incident ...' logged"
+      },
+      "deviations": [
+        {
+          "description": "Files placed in per-area folders (Analysis/...) instead of flat in the project root",
+          "decision": "approved by user (follow convention)"
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "title": "Evidence and \"needs human\" on the incident",
+      "status": "done",
+      "startedAt": "2026-12-12T12:56:50Z",
+      "completedAt": "2026-12-12T12:57:16Z",
+      "files": {
+        "created": [
+          "src/Core/AlertIntake.Application/Incidents/Enums/EvidenceStatus.cs",
+          "src/Core/AlertIntake.Application/Incidents/EvidenceEntry.cs",
+          "src/Core/AlertIntake.Application/Incidents/LogEvidence.cs",
+          "tests/AlertIntake.Application.UnitTests/Incidents/LogEvidenceTests.cs"
+        ],
+        "modified": [
+          "src/Core/AlertIntake.Application/Incidents/Incident.cs",
+          "src/Core/AlertIntake.Application/Incidents/IncidentStatus.cs",
+          "src/Core/AlertIntake.Application/Incidents/IncidentErrors.cs",
+          "src/Core/AlertIntake.Application/Incidents/IIncidentRepository.cs",
+          "src/Core/AlertIntake.Application/Incidents/InMemoryIncidentRepository.cs",
+          "tests/AlertIntake.Application.UnitTests/Incidents/IncidentTests.cs"
+        ]
+      },
+      "verification": {
+        "red": "dotnet test tests/AlertIntake.Application.UnitTests: 10 failed, 58 passed",
+        "green": "dotnet test tests/AlertIntake.Application.UnitTests: 68 passed",
+        "solution": "dotnet build AlertIntake.slnx: 0 warnings; dotnet test AlertIntake.slnx: 95 passed"
+      },
+      "deviations": [
+        {
+          "description": "No blank-reason guard in LogEvidence.NotCollectable and Incident.MarkNeedsHuman; their two tests removed",
+          "decision": "requested by user"
+        },
+        {
+          "description": "Blank-fingerprint guard in Incident.Create and its test removed (new convention: no empty-string checks in entities)",
+          "decision": "approved by user"
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "title": "Evidence collector",
+      "status": "done",
+      "startedAt": "2026-12-12T13:04:21Z",
+      "completedAt": "2026-12-12T13:04:44Z",
+      "files": {
+        "created": [
+          "src/Core/AlertIntake.Application/Incidents/Services/IEvidenceCollector.cs",
+          "src/Core/AlertIntake.Application/Incidents/Services/Implementations/EvidenceCollector.cs",
+          "tests/AlertIntake.Application.UnitTests/Incidents/EvidenceCollectorTests.cs"
+        ],
+        "modified": [
+          "src/Core/AlertIntake.Application/Incidents/Mappers/IncidentsMappingExtensions.cs",
+          "src/Core/AlertIntake.Application/DependencyInjection.cs"
+        ]
+      },
+      "verification": {
+        "red": "dotnet test tests/AlertIntake.Application.UnitTests: 8 failed, 64 passed",
+        "green": "dotnet test tests/AlertIntake.Application.UnitTests: 72 passed",
+        "solution": "dotnet build AlertIntake.slnx: 0 warnings; dotnet test AlertIntake.slnx: 103 passed"
+      },
+      "deviations": []
+    },
+    {
+      "number": 5,
+      "title": "Evidence in the workflow",
+      "status": "done",
+      "startedAt": "2026-12-12T13:07:13Z",
+      "completedAt": "2026-12-12T13:07:48Z",
+      "files": {
+        "created": [
+          "tests/AlertIntake.AnalysisWorkflow.UnitTests/Analysis/AnalysisRunnerTests.cs",
+          "tests/AlertIntake.Api.IntegrationTests/AlertIntakeApiFactory.cs",
+          "tests/AlertIntake.Api.IntegrationTests/EvidenceProcessingTests.cs"
+        ],
+        "modified": [
+          "src/Workflows/AlertIntake.AnalysisWorkflow/Analysis/Executors/EvidenceExecutor.cs",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/Analysis/Services/Implementations/IncidentProcessor.cs",
+          "tests/AlertIntake.AnalysisWorkflow.UnitTests/Analysis/IncidentProcessorTests.cs",
+          "tests/AlertIntake.Api.IntegrationTests/AlertmanagerEndpointTests.cs",
+          "tests/AlertIntake.Api.IntegrationTests/AlertQueryEndpointTests.cs",
+          "tests/AlertIntake.Api.IntegrationTests/EmptyAlertStoreEndpointTests.cs"
+        ]
+      },
+      "verification": {
+        "red": "dotnet test AlertIntake.slnx: 5 failed",
+        "green": "dotnet test AlertIntake.slnx: 106 passed",
+        "solution": "dotnet build AlertIntake.slnx: 0 warnings; dotnet test AlertIntake.slnx: 106 passed"
+      },
+      "deviations": []
+    },
+    {
+      "number": 6,
+      "title": "Evidence in the single-alert API answer",
+      "status": "done",
+      "startedAt": "2026-12-12T13:11:23Z",
+      "completedAt": "2026-12-12T13:12:05Z",
+      "files": {
+        "created": [
+          "src/Core/AlertIntake.Application/Incidents/DTOs/LogEvidenceDto.cs",
+          "src/Api/AlertIntake.Api/Incidents/DTOs/IncidentDetailsResponseDto.cs",
+          "src/Api/AlertIntake.Api/Incidents/DTOs/LogEvidenceResponseDto.cs"
+        ],
+        "modified": [
+          "src/Core/AlertIntake.Application/Incidents/DTOs/IncidentDto.cs",
+          "src/Core/AlertIntake.Application/Incidents/Mappers/IncidentsMappingExtensions.cs",
+          "src/Api/AlertIntake.Api/Incidents/Mappers/IncidentsMappingExtensions.cs",
+          "src/Api/AlertIntake.Api/Program.cs",
+          "tests/AlertIntake.Api.IntegrationTests/AlertIntakeApiFactory.cs",
+          "tests/AlertIntake.Api.IntegrationTests/Payloads.cs",
+          "tests/AlertIntake.Api.IntegrationTests/AlertQueryEndpointTests.cs"
+        ]
+      },
+      "verification": {
+        "red": "dotnet test tests/AlertIntake.Api.IntegrationTests: 2 failed, 9 passed",
+        "green": "dotnet test tests/AlertIntake.Api.IntegrationTests: 11 passed",
+        "solution": "dotnet build AlertIntake.slnx: 0 warnings; dotnet test AlertIntake.slnx: 108 passed"
+      },
+      "deviations": []
+    },
+    {
+      "number": 7,
+      "title": "Evidence in the Alerts tab",
+      "status": "done",
+      "startedAt": "2026-12-12T13:14:01Z",
+      "completedAt": "2026-12-12T13:14:27Z",
+      "files": {
+        "created": [
+          "src/Ui/AlertIntake.Ui/Alerts/DTOs/AlertDetailsDto.cs",
+          "src/Ui/AlertIntake.Ui/Alerts/DTOs/LogEvidenceDto.cs",
+          "src/Ui/AlertIntake.Ui/Alerts/DTOs/LogEntryDto.cs",
+          "src/Ui/AlertIntake.Ui/Alerts/DTOs/EvidenceViewDto.cs",
+          "src/Ui/AlertIntake.Ui/Alerts/Enums/EvidenceViewState.cs"
+        ],
+        "modified": [
+          "src/Ui/AlertIntake.Ui/Alerts/Mappers/AlertsMappingExtensions.cs",
+          "src/Ui/AlertIntake.Ui/Alerts/Services/IAlertClient.cs",
+          "src/Ui/AlertIntake.Ui/Alerts/Services/Implementations/AlertClient.cs",
+          "src/Ui/AlertIntake.Ui/Components/Pages/Alerts.razor",
+          "src/Ui/AlertIntake.Ui/Components/Pages/Alerts.razor.css",
+          "tests/AlertIntake.Ui.UnitTests/Alerts/AlertsMappingExtensionsTests.cs"
+        ]
+      },
+      "verification": {
+        "red": "dotnet test tests/AlertIntake.Ui.UnitTests: 5 failed, 16 passed",
+        "green": "dotnet test tests/AlertIntake.Ui.UnitTests: 21 passed",
+        "solution": "dotnet build AlertIntake.slnx: 0 warnings; dotnet test AlertIntake.slnx: 113 passed"
+      },
+      "deviations": [],
+      "notes": [
+        "Manual check in the browser (API, UI, Seq) from the plan was not run."
+      ]
+    }
+  ],
+  "archivedAt": "2026-12-12T13:14:47Z"
+}
