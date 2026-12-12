@@ -20,3 +20,17 @@
 
 **Why:** Small fixes do not need the full planning workflow, while large reviews stay consistent with how features are planned.
 **How to apply:** Run `/pr-comments [PR number]`. The console plan is the only planning that happens outside `feature-plan`; anything larger goes through `feature-plan` and `feature-implement`. No commits or GitHub replies without asking.
+
+## flow-docs documents the actual state
+
+`flow-docs` is the entry point for as-is documentation in `documentation/` (`flow.md`, `overview.md`). It reads the repository but is not planning or exploration of a feature, so it runs on its own, outside `feature-plan`.
+
+**Why:** Documentation of what exists has a different goal than preparing a change.
+**How to apply:** Run `/flow-docs [diff|explore]`. Only implemented behavior is documented; short headings and bullets, no prose paragraphs.
+
+## test-execution runs the tests
+
+`test-execution` is the entry point for running tests. It runs every test project in parallel, one `test-runner` subagent per project, each with that project's script.
+
+**Why:** Faster feedback and one predictable way to run each project's tests.
+**How to apply:** Run `/test-execution [filter]`. Scripts live in `.claude/skills/test-execution/scripts/projects/`, one per project.

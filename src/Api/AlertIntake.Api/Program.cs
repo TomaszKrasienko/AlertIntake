@@ -1,9 +1,16 @@
 using AlertIntake.Api.Alertmanager.DTOs;
 using AlertIntake.Api.Alertmanager.Mappers;
 using AlertIntake.Api.Common.Mappers;
+using AlertIntake.Api.Incidents.Mappers;
+using AlertIntake.Api.Logs.Mappers;
 using AlertIntake.Application;
 using AlertIntake.Application.Alerts;
 using AlertIntake.Application.Alerts.Services;
+using AlertIntake.Application.Incidents.Services;
+using AlertIntake.Application.Logs;
+using AlertIntake.Application.Logs.DTOs;
+using AlertIntake.Application.Logs.Services;
+using AlertIntake.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,6 +19,8 @@ var builder = WebApplication.CreateBuilder(args);
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 builder.Services.AddApplication();
+builder.Services.AddOptions<LogOptions>().BindConfiguration(LogOptions.SectionName);
+builder.Services.AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
 
@@ -40,6 +49,34 @@ app.MapPost("/alerts/alertmanager", (AlertmanagerWebhookRequestDto webhook, IAle
         return Results.Accepted();
     })
     .WithMetadata(new RequestSizeLimitAttribute(1_048_576));
+
+app.MapGet("/alerts", (IIncidentQueryService incidents) =>
+    Results.Ok(incidents.GetAll().Select(incident => incident.ToResponse())));
+
+app.MapGet("/alerts/{id:guid}", (Guid id, IIncidentQueryService incidents) =>
+{
+    var outcome = incidents.GetById(id);
+
+    if (outcome.TryPickT1(out var error, out var incident))
+    {
+        return error.ToNotFoundProblem();
+    }
+
+    return Results.Ok(incident.ToResponse());
+});
+
+// parameters are nullable so that a missing value gets our validation error with a code
+app.MapGet("/logs", async (string? service, string? environment, DateTimeOffset? at, ILogRetrievalService logs, CancellationToken cancellationToken) =>
+{
+    var outcome = await logs.GetAsync(new GetLogsDto(service ?? string.Empty, environment, at ?? default), cancellationToken).ConfigureAwait(false);
+
+    if (outcome.TryPickT1(out var error, out var result))
+    {
+        return error.ToLogsProblem();
+    }
+
+    return Results.Ok(result.ToResponse());
+});
 
 app.Run();
 

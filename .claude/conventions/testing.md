@@ -60,3 +60,32 @@ Never write raw JSON strings in tests. Build request and response bodies from ty
 
 **Why:** Raw JSON and string assertions are brittle (formatting, property order, escaping) and hide typos in property names; typed objects keep tests refactor-safe and readable.
 **How to apply:** e.g. a stub returning problem details uses `JsonSerializer.Serialize(new ProblemBody(...))` with a `private sealed record ProblemBody(...)` in `#region Arrange`; a test checking a sent request body does `JsonSerializer.Deserialize<AlertmanagerWebhookRequestDto>(body, JsonSerializerOptions.Web)` and asserts on its properties.
+
+## Test exceptions with Record
+
+Capture thrown exceptions with xUnit `Record` in `// Act` and assert on the result with Shouldly in `// Assert`: `Record.ExceptionAsync` for async code, `Record.Exception` for sync code. Do not use `ShouldThrow` / `ShouldThrowAsync`.
+
+**Why:** The action runs in `// Act` and the check stays in `// Assert`, so the AAA sections stay true.
+**How to apply:**
+
+```csharp
+// Act
+var exception = await Record.ExceptionAsync(() => _sut.RunAsync(id, CancellationToken.None));
+
+// Assert
+exception.ShouldBeOfType<InvalidOperationException>();
+```
+
+## Do not unit test HTTP client services
+
+Services that are HTTP clients (e.g. `SeqLogSource`) are not unit tested; they belong to integration tests.
+
+**Why:** A unit test with a stubbed handler only checks our own assumptions about the other system, not the real communication.
+**How to apply:** Do not write `HttpMessageHandler` stubs to unit test a client. Keep logic worth a unit test (e.g. building a filter, mapping a response) outside the client, in mappers or other pure classes, and unit test it there.
+
+## Do not unit test simple queries
+
+Do not write unit tests for a query that only fetches from a repository and returns or maps the result; cover it with an integration test.
+
+**Why:** Such a test only verifies the mock setup.
+**How to apply:** No unit test for pass-through, field mapping or empty-result cases of a query service. Unit test only real logic in it (e.g. filtering, ordering rules, not-found handling).

@@ -18,6 +18,8 @@ Single orchestrator of planning and exploration (see `.claude/conventions/proces
 - Input is either a feature prompt or an existing `<feature-name>`.
 - If `.claude/documents/<feature-name>/business-exploration.md` already exists, read it and ask (`AskUserQuestion`) whether to reuse it as is or refresh it. Otherwise run the `business-explore` skill with the user's prompt (it asks its questions and writes the file).
 - Do not continue until `business-exploration.md` exists and the user has answered its questions.
+- **Approval gate:** after the file is written or refreshed, stop and ask the user to review it: give its path and a short summary (goal, scope in/out, key decisions, open questions), then ask (`AskUserQuestion`): **Approve** (continue to code exploration), **Request changes** (the user describes them; update the document per the `business-explore` **Updating** rules and ask again), or **Stop here**. Do not run `code-explore` or write `PLAN.md` without an explicit **Approve**. Reusing an existing document "as is" counts as approval.
+- If later steps add or change business decisions in `business-exploration.md` (e.g. answers to questions raised by code exploration), show what changed and get approval again before writing `PLAN.md`.
 
 ### 2. Code exploration
 

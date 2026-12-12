@@ -8,4 +8,6 @@ public interface IIncidentRepository
     Incident? FindOpenByFingerprint(string fingerprint);
 
     IReadOnlyCollection<Incident> GetAll();
+
+    Incident? GetById(Guid id);
 }

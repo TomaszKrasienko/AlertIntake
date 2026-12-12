@@ -1,7 +1,8 @@
-using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using AlertIntake.Ui.Common;
+using AlertIntake.Ui.Common.DTOs;
+using AlertIntake.Ui.Common.Mappers;
 using AlertIntake.Ui.Testing.DTOs;
 using OneOf;
 
@@ -36,7 +37,7 @@ public sealed class TestAlertSender(HttpClient httpClient) : ITestAlertSender
             }
 
             var problem = await ReadProblemAsync(response, cancellationToken).ConfigureAwait(false);
-            return ToError(response.StatusCode, problem);
+            return problem.ToErrorDto(response.StatusCode, TestingErrors.UnexpectedStatusCode);
         }
     }
 
@@ -50,20 +51,5 @@ public sealed class TestAlertSender(HttpClient httpClient) : ITestAlertSender
         {
             return null;
         }
-    }
-
-    private static ErrorDto ToError(HttpStatusCode statusCode, ProblemResponseDto? problem)
-    {
-        var unexpectedMessage = $"API returned {(int)statusCode} ({statusCode}).";
-
-        if (string.IsNullOrEmpty(problem?.Code))
-        {
-            return new ErrorDto(TestingErrors.UnexpectedStatusCode, unexpectedMessage, NoDetails);
-        }
-
-        return new ErrorDto(
-            problem.Code,
-            problem.Detail ?? problem.Title ?? unexpectedMessage,
-            problem.Errors ?? NoDetails);
     }
 }
