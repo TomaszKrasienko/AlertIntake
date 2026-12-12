@@ -6,6 +6,9 @@
   <Folder Name="/src/Core/">
     <Project Path="src/Core/AlertIntake.Application/AlertIntake.Application.csproj" />
   </Folder>
+  <Folder Name="/src/Infrastructure/">
+    <Project Path="src/Infrastructure/AlertIntake.Infrastructure/AlertIntake.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/src/Ui/">
     <Project Path="src/Ui/AlertIntake.Ui/AlertIntake.Ui.csproj" />
   </Folder>
@@ -15,6 +18,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/AlertIntake.Api.IntegrationTests/AlertIntake.Api.IntegrationTests.csproj" />
     <Project Path="tests/AlertIntake.Application.UnitTests/AlertIntake.Application.UnitTests.csproj" />
+    <Project Path="tests/AlertIntake.Infrastructure.UnitTests/AlertIntake.Infrastructure.UnitTests.csproj" />
     <Project Path="tests/AlertIntake.Ui.UnitTests/AlertIntake.Ui.UnitTests.csproj" />
   </Folder>
 </Solution>

@@ -1,0 +1,186 @@
+{
+  "feature": "log-retrieval",
+  "plan": "PLAN.md",
+  "updatedAt": "2026-12-12T11:28:40Z",
+  "steps": [
+    {
+      "number": 1,
+      "title": "Request and its validation",
+      "status": "done",
+      "startedAt": "2026-12-12T10:48:40Z",
+      "completedAt": "2026-12-12T10:49:20Z",
+      "files": {
+        "created": [
+          "src/Core/AlertIntake.Application/Logs/DTOs/GetLogsDto.cs",
+          "src/Core/AlertIntake.Application/Logs/LogErrors.cs",
+          "src/Core/AlertIntake.Application/Logs/DTOs/Validators/GetLogsValidator.cs",
+          "tests/AlertIntake.Application.UnitTests/Logs/GetLogsValidatorTests.cs"
+        ],
+        "modified": [
+          ".gitignore"
+        ]
+      },
+      "verification": {
+        "red": "dotnet test --filter GetLogsValidatorTests: 7 failed, 2 passed",
+        "green": "dotnet test --filter GetLogsValidatorTests: 9 passed",
+        "solution": "dotnet test AlertIntake.slnx: 46 passed; build: 0 warnings"
+      },
+      "deviations": [
+        {
+          "description": ".gitignore rule [Ll]ogs/ ignored the new Logs source folders; added exceptions for src and tests",
+          "decision": "approved by user"
+        }
+      ],
+      "notes": [
+        "The 2 tests green in the red run assert the absence of errors, so they also pass with an empty validator."
+      ]
+    },
+    {
+      "number": 2,
+      "title": "Redaction",
+      "status": "done",
+      "completedAt": "2026-12-12T11:27:14Z",
+      "files": {
+        "created": [
+          "src/Core/AlertIntake.Application/Logs/DTOs/LogEntryDto.cs",
+          "src/Core/AlertIntake.Application/Logs/Services/Implementations/LogRedactor.cs",
+          "tests/AlertIntake.Application.UnitTests/Logs/LogRedactorTests.cs"
+        ],
+        "modified": []
+      },
+      "verification": {
+        "red": "LogRedactorTests: failed with a pass-through stub",
+        "green": "LogRedactorTests: 11 passed",
+        "solution": "dotnet test AlertIntake.slnx: 72 passed; build: 0 warnings (run once after step 6)"
+      },
+      "deviations": [],
+      "notes": [
+        "First red run did not compile (MA0025 forbids NotImplementedException), so it was repeated with a pass-through stub."
+      ]
+    },
+    {
+      "number": 3,
+      "title": "Size limits",
+      "status": "done",
+      "completedAt": "2026-12-12T11:27:14Z",
+      "files": {
+        "created": [
+          "src/Core/AlertIntake.Application/Logs/Enums/LogSeverity.cs",
+          "src/Core/AlertIntake.Application/Logs/LogOptions.cs",
+          "src/Core/AlertIntake.Application/Logs/DTOs/LogsDto.cs",
+          "src/Core/AlertIntake.Application/Logs/Services/Implementations/LogTrimmer.cs",
+          "tests/AlertIntake.Application.UnitTests/Logs/LogTrimmerTests.cs"
+        ],
+        "modified": [
+          "Directory.Packages.props",
+          "src/Core/AlertIntake.Application/AlertIntake.Application.csproj"
+        ]
+      },
+      "verification": {
+        "red": "LogTrimmerTests: 4 failed, 1 passed",
+        "green": "LogTrimmerTests: 5 passed",
+        "solution": "dotnet test AlertIntake.slnx: 72 passed; build: 0 warnings (run once after step 6)"
+      },
+      "deviations": [],
+      "notes": []
+    },
+    {
+      "number": 4,
+      "title": "The use case",
+      "status": "done",
+      "completedAt": "2026-12-12T11:27:14Z",
+      "files": {
+        "created": [
+          "src/Core/AlertIntake.Application/Logs/DTOs/LogQueryDto.cs",
+          "src/Core/AlertIntake.Application/Logs/DTOs/LogBatchDto.cs",
+          "src/Core/AlertIntake.Application/Logs/Mappers/LogsMappingExtensions.cs",
+          "src/Core/AlertIntake.Application/Logs/Services/ILogSource.cs",
+          "src/Core/AlertIntake.Application/Logs/Services/ILogRetrievalService.cs",
+          "src/Core/AlertIntake.Application/Logs/Services/Implementations/LogRetrievalService.cs",
+          "tests/AlertIntake.Application.UnitTests/Logs/LogRetrievalServiceTests.cs"
+        ],
+        "modified": [
+          "src/Core/AlertIntake.Application/DependencyInjection.cs"
+        ]
+      },
+      "verification": {
+        "red": "LogRetrievalServiceTests: 5 failed",
+        "green": "LogRetrievalServiceTests: 5 passed",
+        "solution": "dotnet test AlertIntake.slnx: 72 passed; build: 0 warnings (run once after step 6)"
+      },
+      "deviations": [],
+      "notes": [
+        "API integration tests failed between steps 4 and 6, until ILogSource was registered in the host."
+      ]
+    },
+    {
+      "number": 5,
+      "title": "Seq provider",
+      "status": "done",
+      "completedAt": "2026-12-12T11:27:14Z",
+      "files": {
+        "created": [
+          "src/Infrastructure/AlertIntake.Infrastructure/AlertIntake.Infrastructure.csproj",
+          "src/Infrastructure/AlertIntake.Infrastructure/DependencyInjection.cs",
+          "src/Infrastructure/AlertIntake.Infrastructure/Logs/Seq/SeqOptions.cs",
+          "src/Infrastructure/AlertIntake.Infrastructure/Logs/Seq/SeqLogSource.cs",
+          "src/Infrastructure/AlertIntake.Infrastructure/Logs/Seq/DTOs/SeqEventDto.cs",
+          "src/Infrastructure/AlertIntake.Infrastructure/Logs/Seq/Mappers/SeqMappingExtensions.cs",
+          "tests/AlertIntake.Infrastructure.UnitTests/AlertIntake.Infrastructure.UnitTests.csproj",
+          "tests/AlertIntake.Infrastructure.UnitTests/Logs/Seq/SeqMappingExtensionsTests.cs"
+        ],
+        "modified": [
+          "AlertIntake.slnx",
+          "Directory.Packages.props"
+        ]
+      },
+      "verification": {
+        "red": "SeqMappingExtensionsTests: 5 failed",
+        "green": "SeqMappingExtensionsTests: 5 passed",
+        "solution": "dotnet test AlertIntake.slnx: 72 passed; build: 0 warnings (run once after step 6)"
+      },
+      "deviations": [
+        {
+          "description": "Critical added to the Seq level filter, test-first (red: 2 failed), because .NET over OpenTelemetry uses it for Fatal",
+          "decision": "approved by user"
+        }
+      ],
+      "notes": [
+        "Confirmed on Seq 2026.2: GET /api/events returns a bare array, newest first; Level is present for informational events there.",
+        "Default ServiceProperty stays 'service' by user's decision; the user's Seq uses 'Application'."
+      ]
+    },
+    {
+      "number": 6,
+      "title": "API endpoint",
+      "status": "done",
+      "completedAt": "2026-12-12T11:27:14Z",
+      "files": {
+        "created": [
+          "src/Api/AlertIntake.Api/Logs/DTOs/LogsResponseDto.cs",
+          "src/Api/AlertIntake.Api/Logs/DTOs/LogEntryResponseDto.cs",
+          "src/Api/AlertIntake.Api/Logs/Mappers/LogsMappingExtensions.cs"
+        ],
+        "modified": [
+          "src/Api/AlertIntake.Api/AlertIntake.Api.csproj",
+          "src/Api/AlertIntake.Api/Program.cs",
+          "src/Api/AlertIntake.Api/appsettings.json"
+        ]
+      },
+      "verification": {
+        "solution": "dotnet test AlertIntake.slnx: 72 passed; build: 0 warnings (run once after step 6)"
+      },
+      "deviations": [
+        {
+          "description": "ConfigureAwait(false) added to the endpoint snippet, required by analyzer MA0004",
+          "decision": "applied without asking; no change in behavior"
+        }
+      ],
+      "notes": [
+        "Manual checks on the user's Seq (read only): 200 with logs, window, unknown service, level and line limit, 503 when Seq is down or rejects the filter, 400 without service or moment.",
+        "Not checked live: redaction (no suitable log in Seq) and filtering between several services (only one service logs there)."
+      ]
+    }
+  ],
+  "archivedAt": "2026-12-12T11:28:40Z"
+}

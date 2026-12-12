@@ -13,4 +13,6 @@ public sealed class InMemoryIncidentRepository : IIncidentRepository
     public Incident? FindOpenByFingerprint(string fingerprint) => _openByFingerprint.GetValueOrDefault(fingerprint);
 
     public IReadOnlyCollection<Incident> GetAll() => _openByFingerprint.Values.ToArray();
+
+    public Incident? GetById(Guid id) => _openByFingerprint.Values.FirstOrDefault(incident => incident.Id == id);
 }

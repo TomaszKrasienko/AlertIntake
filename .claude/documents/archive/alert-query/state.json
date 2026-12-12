@@ -1,0 +1,89 @@
+{
+  "feature": "alert-query",
+  "plan": "PLAN.md",
+  "updatedAt": "2026-12-12T00:00:00Z",
+  "steps": [
+    {
+      "number": 1,
+      "title": "Query service and lookup by id",
+      "status": "done",
+      "startedAt": "2026-12-12T00:00:00Z",
+      "completedAt": "2026-12-12T00:00:00Z",
+      "files": {
+        "created": [
+          "tests/AlertIntake.Application.UnitTests/Incidents/IncidentQueryServiceTests.cs",
+          "src/Core/AlertIntake.Application/Incidents/IncidentErrors.cs",
+          "src/Core/AlertIntake.Application/Incidents/DTOs/IncidentDto.cs",
+          "src/Core/AlertIntake.Application/Incidents/Mappers/IncidentsMappingExtensions.cs",
+          "src/Core/AlertIntake.Application/Incidents/Services/IIncidentQueryService.cs",
+          "src/Core/AlertIntake.Application/Incidents/Services/Implementations/IncidentQueryService.cs"
+        ],
+        "modified": [
+          "src/Core/AlertIntake.Application/Incidents/IIncidentRepository.cs",
+          "src/Core/AlertIntake.Application/Incidents/InMemoryIncidentRepository.cs",
+          "src/Core/AlertIntake.Application/DependencyInjection.cs"
+        ]
+      },
+      "verification": {
+        "red": "dotnet test ... --filter IncidentQueryServiceTests: 3 failed (NotSupportedException)",
+        "green": "same filter: 3 passed",
+        "solution": "dotnet build: 0 warnings; dotnet test AlertIntake.slnx: 75 passed"
+      },
+      "deviations": [],
+      "notes": [
+        "Red-phase stubs threw NotSupportedException: analyzer MA0025 rejects NotImplementedException."
+      ]
+    },
+    {
+      "number": 2,
+      "title": "API endpoints",
+      "status": "done",
+      "startedAt": "2026-12-12T00:00:00Z",
+      "completedAt": "2026-12-12T00:00:00Z",
+      "verification": {
+        "red": "Api.IntegrationTests without the endpoints: 4 failed",
+        "green": "8 passed"
+      },
+      "deviations": []
+    },
+    {
+      "number": 3,
+      "title": "UI data access and view state",
+      "status": "done",
+      "startedAt": "2026-12-12T00:00:00Z",
+      "completedAt": "2026-12-12T00:00:00Z",
+      "verification": {
+        "red": "Ui.UnitTests: 5 failed",
+        "green": "14 passed"
+      },
+      "deviations": []
+    },
+    {
+      "number": 4,
+      "title": "Alerts tab",
+      "status": "done",
+      "startedAt": "2026-12-12T00:00:00Z",
+      "completedAt": "2026-12-12T00:00:00Z",
+      "verification": {
+        "red": "Ui.UnitTests: 2 failed",
+        "green": "16 passed; manual UI click-through NOT done"
+      },
+      "deviations": [],
+      "notes": [
+        "Manual check from the plan is still open: click through the Alerts tab."
+      ]
+    },
+    {
+      "number": 5,
+      "title": "Update README.md",
+      "status": "done",
+      "startedAt": "2026-12-12T00:00:00Z",
+      "completedAt": "2026-12-12T00:00:00Z",
+      "verification": {
+        "green": "dotnet build: 0 warnings; dotnet test AlertIntake.slnx: 86 passed"
+      },
+      "deviations": []
+    }
+  ],
+  "archivedAt": "2026-12-12T00:00:00Z"
+}

@@ -1,6 +1,6 @@
 # AlertIntake
 
-An ASP.NET Core service that receives alerts, analyzes them with a Microsoft Agent Framework workflow, and proposes code fixes as pull requests. Status: design, not yet implemented.
+An ASP.NET Core service that receives alerts, analyzes them with a Microsoft Agent Framework workflow, and proposes code fixes as pull requests. Status: in progress — alert intake endpoint and in-memory repository are implemented; the worker and analysis workflow are next.
 
 ## Flow
 
@@ -27,6 +27,7 @@ flowchart LR
   - Resolved alerts are accepted (`202`) and ignored.
   - Malformed payloads return `400` (problem details with an error `code`, e.g. `alerts.invalid_batch`); the whole batch is rejected and nothing is stored. Body limit 1 MB, at most 500 alerts per batch.
   - No authentication yet (planned as a separate feature): the endpoint must only be reachable from a trusted network.
+- **Query:** `GET /alerts` returns the saved incidents, newest first (by fingerprint when saved at the same moment); `GET /alerts/{id}` returns one, or `404` with `code = incidents.not_found`. Alert content is returned as stored (no redaction), there is no paging, filtering or authentication, so the same trusted-network rule applies.
 - **Validation:** FluentValidation validators in the Application project; expected failures are returned as `OneOf<TResult, ErrorDto>`, not thrown.
 - **Repository:** in-memory incident store registered as a singleton (thread-safe). Incidents are lost on restart and only a single instance is supported; durable storage (e.g. PostgreSQL) is a later decision.
 - **Worker:** atomically claims incidents from the repository, with a lease and up to 3 attempts.
@@ -35,7 +36,7 @@ flowchart LR
 ## Project layout
 
 - `src/Api/AlertIntake.Api` — ASP.NET Core Web API (alert endpoint).
-- `src/Ui/AlertIntake.Ui` — Blazor Web App (Interactive Server). The **Testing workflow** tab (`/testing-workflow`) generates an Alertmanager webhook (v4) from a form (alert name, service, summary, status, fingerprint) and posts it to the API at `AlertIntakeApi:BaseUrl`; it shows the response (`202` or the error `code` with details) and the sent payload. No client-side validation, so invalid alerts can be sent on purpose.
+- `src/Ui/AlertIntake.Ui` — Blazor Web App (Interactive Server). The **Testing workflow** tab (`/testing-workflow`) generates an Alertmanager webhook (v4) from a form (alert name, service, summary, status, fingerprint) and posts it to the API at `AlertIntakeApi:BaseUrl`; it shows the response (`202` or the error `code` with details) and the sent payload. No client-side validation, so invalid alerts can be sent on purpose. The **Alerts** tab (`/alerts`) lists the saved alerts and shows the details of a selected one; it loads on opening and on **Refresh**, and renders alert content as plain text.
 - `src/Workflows/AlertIntake.AnalysisWorkflow` — Microsoft Agent Framework analysis workflow.
 - `src/Core/AlertIntake.Application` — application logic used by the API. Separate Domain and Infrastructure projects may be split out later.
 - `tests/AlertIntake.Application.UnitTests` — unit tests (xUnit, Shouldly, NSubstitute).
@@ -54,7 +55,7 @@ flowchart LR
 
 ## MVP
 
-1. Endpoint, in-memory incident repository, and a logging worker.
-2. Prometheus and Alertmanager with a single 5xx rule.
-3. Diagnosis agent.
+1. Endpoint and in-memory incident repository.
+2. Worker that claims incidents and runs the MAF analysis workflow with a real AI diagnosis agent (no logging-only stage).
+3. Prometheus and Alertmanager with a single 5xx rule.
 4. Code fix, build and tests, draft PR.

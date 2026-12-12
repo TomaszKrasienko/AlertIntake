@@ -1,3 +1,5 @@
+using AlertIntake.Ui.Alerts.Services;
+using AlertIntake.Ui.Alerts.Services.Implementations;
 using AlertIntake.Ui.Components;
 using AlertIntake.Ui.Testing.Services;
 using AlertIntake.Ui.Testing.Services.Implementations;
@@ -9,9 +11,8 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddHttpClient<ITestAlertSender, TestAlertSender>(client =>
-    client.BaseAddress = new Uri(builder.Configuration["AlertIntakeApi:BaseUrl"]
-        ?? throw new InvalidOperationException("AlertIntakeApi:BaseUrl is not configured.")));
+builder.Services.AddHttpClient<ITestAlertSender, TestAlertSender>(ConfigureApiClient);
+builder.Services.AddHttpClient<IAlertClient, AlertClient>(ConfigureApiClient);
 
 var app = builder.Build();
 
@@ -32,3 +33,7 @@ app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
 app.Run();
+
+void ConfigureApiClient(HttpClient client) =>
+    client.BaseAddress = new Uri(builder.Configuration["AlertIntakeApi:BaseUrl"]
+        ?? throw new InvalidOperationException("AlertIntakeApi:BaseUrl is not configured."));

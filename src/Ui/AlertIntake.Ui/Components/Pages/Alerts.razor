@@ -1,0 +1,157 @@
+@page "/alerts"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@implements IDisposable
+@using AlertIntake.Ui.Alerts.DTOs
+@using AlertIntake.Ui.Alerts.Enums
+@using AlertIntake.Ui.Alerts.Mappers
+@using AlertIntake.Ui.Alerts.Services
+@using AlertIntake.Ui.Common
+@inject IAlertClient Client
+
+<PageTitle>Alerts</PageTitle>
+
+<h1>Alerts</h1>
+
+<button type="button" @onclick="LoadAsync" disabled="@_loading">Refresh</button>
+
+@if (_loading)
+{
+    <p>Loading...</p>
+}
+else if (_state is { Status: AlertListStatus.Unavailable, Error: { } listError })
+{
+    <p class="failure">Alerts are unavailable. <code>@listError.Code</code> @listError.Message</p>
+}
+else if (_state is { Status: AlertListStatus.Empty })
+{
+    <p>No alerts saved.</p>
+}
+else if (_state is { Status: AlertListStatus.Loaded })
+{
+    <table>
+        <thead>
+            <tr>
+                <th>Alert</th>
+                <th>Service</th>
+                <th>Status</th>
+                <th>Starts at</th>
+                <th>Saved at</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in _state.Alerts.Select(alert => alert.ToRow()))
+            {
+                <tr @key="row.Id" class="@(row.Id == _selectedId ? "selected" : null)">
+                    <td>@row.AlertName</td>
+                    <td>@row.Service</td>
+                    <td>@row.Status</td>
+                    <td>@row.StartsAt.ToString("u")</td>
+                    <td>@row.CreatedAt.ToString("u")</td>
+                    <td><button type="button" @onclick="() => SelectAsync(row.Id)">Details</button></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (_detailsError is not null)
+{
+    <p class="failure"><code>@_detailsError.Code</code> @_detailsError.Message</p>
+}
+
+@if (_details is not null)
+{
+    <section class="details">
+        <h2>Details</h2>
+        <dl>
+            <dt>Id</dt>
+            <dd>@_details.Id</dd>
+            <dt>Fingerprint</dt>
+            <dd>@_details.Fingerprint</dd>
+            <dt>Status</dt>
+            <dd>@_details.Status</dd>
+            <dt>Starts at</dt>
+            <dd>@_details.StartsAt.ToString("u")</dd>
+            <dt>Saved at</dt>
+            <dd>@_details.CreatedAt.ToString("u")</dd>
+            <dt>Generator URL</dt>
+            <dd>@_details.GeneratorUrl</dd>
+        </dl>
+
+        <h3>Labels</h3>
+        <dl>
+            @foreach (var (name, value) in _details.Labels)
+            {
+                <dt>@name</dt>
+                <dd>@value</dd>
+            }
+        </dl>
+
+        <h3>Annotations</h3>
+        <dl>
+            @foreach (var (name, value) in _details.Annotations)
+            {
+                <dt>@name</dt>
+                <dd>@value</dd>
+            }
+        </dl>
+    </section>
+}
+
+@code {
+    private readonly CancellationTokenSource _disposal = new();
+    private AlertListStateDto? _state;
+    private AlertDto? _details;
+    private ErrorDto? _detailsError;
+    private Guid? _selectedId;
+    private bool _loading;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    public void Dispose()
+    {
+        _disposal.Cancel();
+        _disposal.Dispose();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        ClearSelection();
+
+        var outcome = await Client.GetAllAsync(_disposal.Token);
+
+        _state = outcome.ToListState();
+        _loading = false;
+    }
+
+    private async Task SelectAsync(Guid id)
+    {
+        ClearSelection();
+        _selectedId = id;
+
+        var outcome = await Client.GetByIdAsync(id, _disposal.Token);
+
+        // another row or Refresh may have been clicked while waiting
+        if (_selectedId != id)
+        {
+            return;
+        }
+
+        if (outcome.TryPickT1(out var error, out var alert))
+        {
+            _detailsError = error;
+            return;
+        }
+
+        _details = alert;
+    }
+
+    private void ClearSelection()
+    {
+        _selectedId = null;
+        _details = null;
+        _detailsError = null;
+    }
+}
