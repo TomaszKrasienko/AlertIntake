@@ -21,12 +21,15 @@ public static class DependencyInjection
         services.TryAddSingleton(TimeProvider.System);
         services.AddValidatorsFromAssemblyContaining<AlertBatchValidator>(ServiceLifetime.Singleton);
         services.AddSingleton<IIncidentRepository, InMemoryIncidentRepository>();
+        services.AddSingleton<IIncidentQueue, InMemoryIncidentQueue>();
         services.AddSingleton<IAlertIntakeService, AlertIntakeService>();
         services.AddSingleton<IIncidentQueryService, IncidentQueryService>();
         services.AddOptions<LogOptions>();
         services.AddSingleton<LogRedactor>();
         services.AddSingleton<LogTrimmer>();
         services.AddTransient<ILogRetrievalService, LogRetrievalService>();
+        // transient like the log retrieval it uses, which holds an HttpClient
+        services.AddTransient<IEvidenceCollector, EvidenceCollector>();
         return services;
     }
 }

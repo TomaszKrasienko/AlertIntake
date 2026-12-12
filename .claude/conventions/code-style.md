@@ -26,4 +26,18 @@ Put each top-level type (class, record, interface, enum, struct) in its own file
 Do not null-check parameters of non-nullable reference types (no `ArgumentNullException.ThrowIfNull`), and do not test passing `null!` to them.
 
 **Why:** `Nullable` is enabled and warnings are errors, so the compiler already rejects null; a missing collection is empty, never null.
-**How to apply:** Declare external input (e.g. JSON DTO properties) as nullable and map null to an empty value at the boundary (e.g. `alert.Labels ?? new Dictionary<string, string>(StringComparer.Ordinal)`). Guards for real invariants stay allowed (e.g. `ArgumentException.ThrowIfNullOrWhiteSpace(fingerprint)` in an entity's `Create`).
+**How to apply:** Declare external input (e.g. JSON DTO properties) as nullable and map null to an empty value at the boundary (e.g. `alert.Labels ?? new Dictionary<string, string>(StringComparer.Ordinal)`). Guards for real invariants stay allowed (e.g. an empty collection), except empty-string checks in entities (below).
+
+## Name objects after their role
+
+Name fields, parameters and variables so that the name says what the object is: a service carries its role, not the name of the data it works on.
+
+**Why:** `evidence` reads as a piece of data, while the object is a service.
+**How to apply:** `EvidenceExecutor evidenceExecutor`, `ILogRetrievalService logRetrievalService`, not `evidence` or `logs`.
+
+## No empty-string checks in entities
+
+Entities do not guard against empty or blank strings (no `ArgumentException.ThrowIfNullOrWhiteSpace`), and there are no tests for passing them.
+
+**Why:** Input is validated at the boundary with FluentValidation; repeating it in entities only adds noise.
+**How to apply:** `Incident`, `LogEvidence` and other entities assign the strings they get; validate external input in `<Area>/DTOs/Validators/`.

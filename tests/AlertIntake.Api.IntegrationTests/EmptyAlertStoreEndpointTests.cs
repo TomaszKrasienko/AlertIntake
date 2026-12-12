@@ -1,14 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
 using AlertIntake.Api.Incidents.DTOs;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Shouldly;
 
 namespace AlertIntake.Api.IntegrationTests;
 
 /// <summary>Separate class, so its factory has an empty alert store.</summary>
-public sealed class EmptyAlertStoreEndpointTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public sealed class EmptyAlertStoreEndpointTests(AlertIntakeApiFactory factory)
+    : IClassFixture<AlertIntakeApiFactory>
 {
     [Fact]
     public async Task GivenNothingSaved_WhenGetAlerts_Then200AndEmptyList()

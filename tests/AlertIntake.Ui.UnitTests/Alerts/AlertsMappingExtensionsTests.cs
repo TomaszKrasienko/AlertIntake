@@ -84,7 +84,94 @@ public sealed class AlertsMappingExtensionsTests
         row.Service.ShouldBe("-");
     }
 
+    [Fact]
+    public void GivenNoEvidenceAndOpen_WhenToEvidenceView_ThenNotCollectedYet()
+    {
+        // Arrange
+        var alert = CreateDetails(evidence: null);
+
+        // Act
+        var view = alert.ToEvidenceView();
+
+        // Assert
+        view.State.ShouldBe(EvidenceViewState.NotCollectedYet);
+        view.Entries.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void GivenNeedsHuman_WhenToEvidenceView_ThenNeedsHumanWithReason()
+    {
+        // Arrange
+        var alert = CreateDetails(evidence: null) with { Status = "NeedsHuman", NeedsHumanReason = "Seq returned 503." };
+
+        // Act
+        var view = alert.ToEvidenceView();
+
+        // Assert
+        view.State.ShouldBe(EvidenceViewState.NeedsHuman);
+        view.Reason.ShouldBe("Seq returned 503.");
+    }
+
+    [Fact]
+    public void GivenCollectedEvidence_WhenToEvidenceView_ThenCollectedWithEntries()
+    {
+        // Arrange
+        var entry = new LogEntryDto(DateTimeOffset.UnixEpoch, "Error", "boom");
+        var alert = CreateDetails(Evidence("Collected", null, [entry], truncated: true));
+
+        // Act
+        var view = alert.ToEvidenceView();
+
+        // Assert
+        view.State.ShouldBe(EvidenceViewState.Collected);
+        view.Entries.ShouldHaveSingleItem().ShouldBe(entry);
+        view.Truncated.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void GivenNoLogsFound_WhenToEvidenceView_ThenNoLogsFound()
+    {
+        // Arrange
+        var alert = CreateDetails(Evidence("NoLogsFound", null, [], truncated: false));
+
+        // Act
+        var view = alert.ToEvidenceView();
+
+        // Assert
+        view.State.ShouldBe(EvidenceViewState.NoLogsFound);
+    }
+
+    [Fact]
+    public void GivenNotCollectable_WhenToEvidenceView_ThenNotCollectableWithReason()
+    {
+        // Arrange
+        var alert = CreateDetails(Evidence("NotCollectable", "Label 'service' is missing.", [], truncated: false));
+
+        // Act
+        var view = alert.ToEvidenceView();
+
+        // Assert
+        view.State.ShouldBe(EvidenceViewState.NotCollectable);
+        view.Reason.ShouldBe("Label 'service' is missing.");
+    }
+
     #region Arrange
+
+    private static LogEvidenceDto Evidence(string status, string? reason, LogEntryDto[] entries, bool truncated) =>
+        new(status, reason, entries, truncated, DateTimeOffset.UnixEpoch);
+
+    private static AlertDetailsDto CreateDetails(LogEvidenceDto? evidence) =>
+        new(
+            Guid.NewGuid(),
+            "fp",
+            "Open",
+            new Dictionary<string, string>(StringComparer.Ordinal),
+            new Dictionary<string, string>(StringComparer.Ordinal),
+            DateTimeOffset.UnixEpoch,
+            null,
+            DateTimeOffset.UnixEpoch,
+            null,
+            evidence);
 
     private static AlertDto CreateAlert() =>
         new(

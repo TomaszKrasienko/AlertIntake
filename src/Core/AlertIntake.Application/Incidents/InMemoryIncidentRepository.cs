@@ -15,4 +15,8 @@ public sealed class InMemoryIncidentRepository : IIncidentRepository
     public IReadOnlyCollection<Incident> GetAll() => _openByFingerprint.Values.ToArray();
 
     public Incident? GetById(Guid id) => _openByFingerprint.Values.FirstOrDefault(incident => incident.Id == id);
+
+    // Incident does not override Equals, so the comparison is by reference
+    public bool TryReplace(Incident current, Incident updated) =>
+        _openByFingerprint.TryUpdate(current.Fingerprint, updated, current);
 }
