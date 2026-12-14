@@ -12,6 +12,7 @@ public sealed class Incident
     public DateTimeOffset CreatedAt { get; }
     public LogEvidence? Evidence { get; }
     public string? NeedsHumanReason { get; }
+    public string? Diagnosis { get; }
 
     private Incident(
         Guid id,
@@ -23,7 +24,8 @@ public sealed class Incident
         string? generatorUrl,
         DateTimeOffset createdAt,
         LogEvidence? evidence,
-        string? needsHumanReason)
+        string? needsHumanReason,
+        string? diagnosis)
     {
         Id = id;
         Fingerprint = fingerprint;
@@ -35,16 +37,22 @@ public sealed class Incident
         CreatedAt = createdAt;
         Evidence = evidence;
         NeedsHumanReason = needsHumanReason;
+        Diagnosis = diagnosis;
     }
 
-    public Incident WithEvidence(LogEvidence evidence) =>
-        new(Id, Fingerprint, Status, Labels, Annotations, StartsAt, GeneratorUrl, CreatedAt, evidence, NeedsHumanReason);
+    public Incident WithEvidence(LogEvidence evidence) => With(Status, evidence, NeedsHumanReason, Diagnosis);
 
-    public Incident MarkNeedsHuman(string reason)
-    {
-        return new Incident(Id, Fingerprint, IncidentStatus.NeedsHuman, Labels, Annotations, StartsAt, GeneratorUrl,
-            CreatedAt, Evidence, reason);
-    }
+    public Incident WithDiagnosis(string diagnosis) => With(Status, Evidence, NeedsHumanReason, diagnosis);
+
+    public Incident MarkDiagnosed() => With(IncidentStatus.Diagnosed, Evidence, NeedsHumanReason, Diagnosis);
+
+    public Incident MarkNeedsSourceCode() => With(IncidentStatus.NeedsSourceCode, Evidence, NeedsHumanReason, Diagnosis);
+
+    public Incident MarkNeedsHuman(string reason) => With(IncidentStatus.NeedsHuman, Evidence, reason, Diagnosis);
+
+    private Incident With(IncidentStatus status, LogEvidence? evidence, string? needsHumanReason, string? diagnosis) =>
+        new(Id, Fingerprint, status, Labels, Annotations, StartsAt, GeneratorUrl, CreatedAt, evidence,
+            needsHumanReason, diagnosis);
 
     public static Incident Create(
         string fingerprint,
@@ -64,6 +72,7 @@ public sealed class Incident
             generatorUrl,
             createdAt,
             evidence: null,
-            needsHumanReason: null);
+            needsHumanReason: null,
+            diagnosis: null);
     }
 }

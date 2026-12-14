@@ -32,14 +32,12 @@ public sealed class AlertQueryEndpointTests(AlertIntakeApiFactory factory)
         var incident = await SaveAlertAsync("fp-by-id");
 
         // Act
-        var response = await _client.GetAsync($"/alerts/{incident.Id}");
+        var alert = await GetProcessedAsync(incident.Id);
 
         // Assert
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var alert = (await response.Content.ReadFromJsonAsync<IncidentResponseDto>()).ShouldNotBeNull();
         alert.Id.ShouldBe(incident.Id);
         alert.Fingerprint.ShouldBe(incident.Fingerprint);
-        alert.Status.ShouldBe("Open");
+        alert.Status.ShouldBe("Diagnosed");
         alert.Labels.ShouldBe(incident.Labels);
         alert.Annotations.ShouldBe(incident.Annotations);
         alert.StartsAt.ShouldBe(incident.StartsAt);
@@ -57,12 +55,25 @@ public sealed class AlertQueryEndpointTests(AlertIntakeApiFactory factory)
         var alert = await GetProcessedAsync(incident.Id);
 
         // Assert
-        alert.Status.ShouldBe("Open");
+        alert.Status.ShouldBe("Diagnosed");
         alert.NeedsHumanReason.ShouldBeNull();
         var evidence = alert.Evidence.ShouldNotBeNull();
         evidence.Status.ShouldBe("Collected");
         evidence.Truncated.ShouldBeFalse();
         evidence.Entries.ShouldHaveSingleItem().Message.ShouldBe(AlertIntakeApiFactory.LogMessage);
+    }
+
+    [Fact]
+    public async Task GivenProcessedAlert_WhenGetById_ThenReturnsDiagnosis()
+    {
+        // Arrange
+        var incident = await SaveAlertAsync("fp-details-diagnosis");
+
+        // Act
+        var alert = await GetProcessedAsync(incident.Id);
+
+        // Assert
+        alert.Diagnosis.ShouldBe(AlertIntakeApiFactory.Cause);
     }
 
     [Fact]
@@ -114,7 +125,7 @@ public sealed class AlertQueryEndpointTests(AlertIntakeApiFactory factory)
         {
             var alert = (await _client.GetFromJsonAsync<IncidentDetailsResponseDto>($"/alerts/{id}", timeout.Token)
                 .ConfigureAwait(false)).ShouldNotBeNull();
-            if (alert.Evidence is not null || alert.NeedsHumanReason is not null)
+            if (!string.Equals(alert.Status, "Open", StringComparison.Ordinal))
             {
                 return alert;
             }

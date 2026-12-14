@@ -37,6 +37,16 @@ public sealed class LogRedactorTests
         result.ShouldBe([Entry(message)]);
     }
 
+    [Fact]
+    public void GivenUrlWithCredentials_WhenRedactText_ThenPasswordReplaced()
+    {
+        // Act
+        var result = _sut.RedactText("cannot reach postgres://app:hunter2@db.internal/orders");
+
+        // Assert
+        result.ShouldBe("cannot reach postgres://app:[REDACTED:secret]@db.internal/orders");
+    }
+
     #region Arrange
 
     private readonly LogRedactor _sut = new();

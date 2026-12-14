@@ -7,6 +7,7 @@ namespace AlertIntake.Ui.Alerts.Mappers;
 
 public static class AlertsMappingExtensions
 {
+    private const string OpenStatus = "Open";
     private const string NeedsHumanStatus = "NeedsHuman";
 
     public static AlertListStateDto ToListState(this OneOf<IReadOnlyList<AlertDto>, ErrorDto> outcome)
@@ -53,6 +54,18 @@ public static class AlertsMappingExtensions
         };
 
         return new EvidenceViewDto(state, evidence.Reason, evidence.Entries, evidence.Truncated);
+    }
+
+    public static string ToDiagnosisText(this AlertDetailsDto alert)
+    {
+        if (alert.Diagnosis is not null)
+        {
+            return alert.Diagnosis;
+        }
+
+        return string.Equals(alert.Status, OpenStatus, StringComparison.Ordinal)
+            ? "Not diagnosed yet. Select the alert again in a moment."
+            : "No diagnosis.";
     }
 
     private static string LabelOrDash(this AlertDto alert, string label) =>

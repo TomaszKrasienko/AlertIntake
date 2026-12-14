@@ -77,6 +77,48 @@ public sealed class IncidentTests
         incident.Status.ShouldBe(IncidentStatus.Open);
     }
 
+    [Fact]
+    public void GivenDiagnosedText_WhenMarkDiagnosed_ThenStatusDiagnosedWithText()
+    {
+        // Arrange
+        var incident = CreateIncident().WithDiagnosis("Database pool exhausted.");
+
+        // Act
+        var updated = incident.MarkDiagnosed();
+
+        // Assert
+        updated.Status.ShouldBe(IncidentStatus.Diagnosed);
+        updated.Diagnosis.ShouldBe("Database pool exhausted.");
+    }
+
+    [Fact]
+    public void GivenDiagnosedText_WhenMarkNeedsSourceCode_ThenStatusNeedsSourceCodeWithText()
+    {
+        // Arrange
+        var incident = CreateIncident().WithDiagnosis("Null reference in order handler.");
+
+        // Act
+        var updated = incident.MarkNeedsSourceCode();
+
+        // Assert
+        updated.Status.ShouldBe(IncidentStatus.NeedsSourceCode);
+        updated.Diagnosis.ShouldBe("Null reference in order handler.");
+    }
+
+    [Fact]
+    public void GivenDiagnosedText_WhenMarkNeedsHuman_ThenKeepsDiagnosis()
+    {
+        // Arrange
+        var incident = CreateIncident().WithDiagnosis("Cause is unclear.");
+
+        // Act
+        var updated = incident.MarkNeedsHuman("The model could not determine the cause.");
+
+        // Assert
+        updated.Status.ShouldBe(IncidentStatus.NeedsHuman);
+        updated.Diagnosis.ShouldBe("Cause is unclear.");
+    }
+
     #region Arrange
 
     private const string Fingerprint = "abc123";

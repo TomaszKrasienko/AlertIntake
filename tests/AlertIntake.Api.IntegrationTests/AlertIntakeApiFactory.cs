@@ -1,3 +1,7 @@
+using System.Text.Json;
+using AlertIntake.AnalysisWorkflow.Diagnoses;
+using AlertIntake.AnalysisWorkflow.Diagnoses.DTOs;
+using AlertIntake.AnalysisWorkflow.Diagnoses.Services;
 using AlertIntake.Application.Common;
 using AlertIntake.Application.Logs;
 using AlertIntake.Application.Logs.DTOs;
@@ -11,7 +15,7 @@ using OneOf;
 
 namespace AlertIntake.Api.IntegrationTests;
 
-/// <summary>The API with a fake log provider, so that the background analysis never calls Seq.</summary>
+/// <summary>The API with fake log and model providers, so that the background analysis calls neither Seq nor a model.</summary>
 public sealed class AlertIntakeApiFactory : WebApplicationFactory<Program>
 {
     public const string LogMessage = "Database timeout";
@@ -20,12 +24,38 @@ public sealed class AlertIntakeApiFactory : WebApplicationFactory<Program>
     public const string UnavailableService = "unavailable";
     public const string UnavailableMessage = "Log provider is unavailable.";
 
+    public const string Cause = "The database did not answer in time.";
+
+    /// <summary>The fake model provider fails for this service.</summary>
+    public const string ModelFailureService = "model-failure";
+    public const string ModelFailureMessage = "Model provider is unavailable.";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<ILogSource>();
             services.AddSingleton<ILogSource, FakeLogSource>();
+            services.RemoveAll<ILanguageModel>();
+            services.AddSingleton<ILanguageModel, FakeLanguageModel>();
         });
+
+    private sealed class FakeLanguageModel : ILanguageModel
+    {
+        public Task<OneOf<ModelReplyDto, ErrorDto>> CompleteAsync(ModelPromptDto prompt, CancellationToken cancellationToken)
+        {
+            if (prompt.Input.Contains($"service={ModelFailureService}", StringComparison.Ordinal))
+            {
+                var error = new ErrorDto(DiagnosisErrors.ModelUnavailableCode, ModelFailureMessage,
+                    new Dictionary<string, string[]>(StringComparer.Ordinal));
+                return Task.FromResult<OneOf<ModelReplyDto, ErrorDto>>(error);
+            }
+
+            var answer = JsonSerializer.Serialize(new Answer("Diagnosed", Cause), JsonSerializerOptions.Web);
+            return Task.FromResult<OneOf<ModelReplyDto, ErrorDto>>(new ModelReplyDto(answer));
+        }
+
+        private sealed record Answer(string Outcome, string Cause);
+    }
 
     private sealed class FakeLogSource : ILogSource
     {

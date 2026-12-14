@@ -10,4 +10,5 @@ public sealed record IncidentDto(
     string? GeneratorUrl,
     DateTimeOffset CreatedAt,
     string? NeedsHumanReason,
-    LogEvidenceDto? Evidence);
+    LogEvidenceDto? Evidence,
+    string? Diagnosis);

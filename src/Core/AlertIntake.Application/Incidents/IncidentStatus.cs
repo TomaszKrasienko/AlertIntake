@@ -3,5 +3,7 @@ namespace AlertIntake.Application.Incidents;
 public enum IncidentStatus
 {
     Open,
-    NeedsHuman
+    NeedsHuman,
+    Diagnosed,
+    NeedsSourceCode
 }

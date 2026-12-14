@@ -10,14 +10,15 @@ public sealed partial class LogRedactor
     private const int TimeoutMilliseconds = 100;
 
     public IReadOnlyList<LogEntryDto> Redact(IReadOnlyList<LogEntryDto> entries) =>
-        entries.Select(entry => entry with { Message = Redact(entry.Message) }).ToArray();
+        entries.Select(entry => entry with { Message = RedactText(entry.Message) }).ToArray();
 
-    private static string Redact(string message)
+    public string RedactText(string message)
     {
         try
         {
             var result = Jwt().Replace(message, "[REDACTED:jwt]");
             result = BearerToken().Replace(result, "${scheme}[REDACTED:token]");
+            result = UrlPassword().Replace(result, "${prefix}[REDACTED:secret]@");
             result = SecretKeyValue().Replace(result, "${key}[REDACTED:secret]");
             result = Email().Replace(result, "[REDACTED:email]");
             result = CardNumber().Replace(result, "[REDACTED:card]");
@@ -35,6 +36,9 @@ public sealed partial class LogRedactor
 
     [GeneratedRegex(@"(?<scheme>\bBearer\s+)[\w.~+/=-]+", Options, TimeoutMilliseconds)]
     private static partial Regex BearerToken();
+
+    [GeneratedRegex(@"(?<prefix>\b[a-z][a-z0-9+.-]*://[^/\s:@]*:)[^/\s@]+@", Options, TimeoutMilliseconds)]
+    private static partial Regex UrlPassword();
 
     [GeneratedRegex("""(?<key>(password|passwd|pwd|secret|api[_-]?key|access[_-]?key|token)"?\s*[=:]\s*"?)[^\s"';,&]+""", Options, TimeoutMilliseconds)]
     private static partial Regex SecretKeyValue();
