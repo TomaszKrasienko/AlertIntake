@@ -155,6 +155,45 @@ public sealed class AlertsMappingExtensionsTests
         view.Reason.ShouldBe("Label 'service' is missing.");
     }
 
+    [Fact]
+    public void GivenDiagnosis_WhenToDiagnosisText_ThenDiagnosis()
+    {
+        // Arrange
+        var alert = CreateDetails(evidence: null) with { Status = "Diagnosed", Diagnosis = "Database pool exhausted." };
+
+        // Act
+        var text = alert.ToDiagnosisText();
+
+        // Assert
+        text.ShouldBe("Database pool exhausted.");
+    }
+
+    [Fact]
+    public void GivenOpenWithoutDiagnosis_WhenToDiagnosisText_ThenNotDiagnosedYet()
+    {
+        // Arrange
+        var alert = CreateDetails(evidence: null);
+
+        // Act
+        var text = alert.ToDiagnosisText();
+
+        // Assert
+        text.ShouldBe("Not diagnosed yet. Select the alert again in a moment.");
+    }
+
+    [Fact]
+    public void GivenNeedsHumanWithoutDiagnosis_WhenToDiagnosisText_ThenNoDiagnosis()
+    {
+        // Arrange
+        var alert = CreateDetails(evidence: null) with { Status = "NeedsHuman" };
+
+        // Act
+        var text = alert.ToDiagnosisText();
+
+        // Assert
+        text.ShouldBe("No diagnosis.");
+    }
+
     #region Arrange
 
     private static LogEvidenceDto Evidence(string status, string? reason, LogEntryDto[] entries, bool truncated) =>
@@ -171,7 +210,8 @@ public sealed class AlertsMappingExtensionsTests
             null,
             DateTimeOffset.UnixEpoch,
             null,
-            evidence);
+            evidence,
+            null);
 
     private static AlertDto CreateAlert() =>
         new(

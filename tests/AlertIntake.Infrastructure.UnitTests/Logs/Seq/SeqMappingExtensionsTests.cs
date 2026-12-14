@@ -13,7 +13,7 @@ public sealed class SeqMappingExtensionsTests
     public void GivenQuery_WhenToSeqFilter_ThenFiltersByServiceEnvironmentAndLevels()
     {
         // Act
-        var filter = _query.ToSeqFilter(new SeqOptions());
+        var filter = _query.ToSeqFilter(new SeqOptions { BaseUrl = "http://seq.test/" });
 
         // Assert
         filter.ShouldBe("service = 'orders' and environment = 'staging' and @Level in ['Warning', 'Error', 'Fatal', 'Critical']");
@@ -26,7 +26,7 @@ public sealed class SeqMappingExtensionsTests
         var query = _query with { Environment = null };
 
         // Act
-        var filter = query.ToSeqFilter(new SeqOptions());
+        var filter = query.ToSeqFilter(new SeqOptions { BaseUrl = "http://seq.test/" });
 
         // Assert
         filter.ShouldBe("service = 'orders' and @Level in ['Warning', 'Error', 'Fatal', 'Critical']");
@@ -36,7 +36,7 @@ public sealed class SeqMappingExtensionsTests
     public void GivenConfiguredServiceProperty_WhenToSeqFilter_ThenFilterUsesIt()
     {
         // Arrange
-        var options = new SeqOptions { ServiceProperty = "@Resource.service.name" };
+        var options = new SeqOptions { BaseUrl = "http://seq.test/", ServiceProperty = "@Resource.service.name" };
 
         // Act
         var filter = _query.ToSeqFilter(options);

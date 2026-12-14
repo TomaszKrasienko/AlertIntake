@@ -1,20 +1,28 @@
 # AlertIntake — as is
 
-- Receives Alertmanager alerts and stores them as incidents in memory, with no analysis yet
-- Verified at: `5aaa7ca`
+- Receives Alertmanager alerts, stores them as incidents in memory, collects their logs and has a model diagnose them
+- Verified at: `a3793b4`, plus uncommitted changes
 
 ## Use cases
 
 | Use case | Trigger | Diagram |
 |---|---|---|
 | Receive Alertmanager alerts | `POST /alerts/alertmanager` | [flow](flow.md#receive-alertmanager-alerts) |
+| Collect log evidence for a new incident | queued incident | [flow](flow.md#collect-log-evidence-for-a-new-incident) |
+| Diagnose an incident | evidence step finished | [flow](flow.md#diagnose-an-incident) |
+| View saved alerts | `GET /alerts`, Alerts tab | [flow](flow.md#view-saved-alerts) |
+| Retrieve logs | `GET /logs` | [flow](flow.md#retrieve-logs) |
 
 ## Stack
 
 | What | Used for |
 |---|---|
 | .NET 10 (`net10.0`) | all projects |
-| ASP.NET Core Minimal API | alert endpoint |
+| ASP.NET Core Minimal API | alert and log endpoints |
+| Blazor Web App (Interactive Server) | Alerts tab |
+| Microsoft Agent Framework Workflows 1.29 | analysis workflow |
+| Seq HTTP API | log source |
+| OpenCode Zen, OpenAI-compatible API (`deepseek-v4.1-flash`) | diagnosis model |
 | Microsoft.AspNetCore.OpenApi 10 | OpenAPI document (Development only) |
 | FluentValidation 12 | input validation |
 | OneOf 3 | result or error return values |
@@ -24,12 +32,14 @@
 
 ### Code
 
+- AI code only in the workflow project, prompts in files — [architecture](../.claude/conventions/architecture.md)
+- Options are validated immutable records, no hardcoded file paths — [architecture](../.claude/conventions/architecture.md)
 - No logic in repositories — [architecture](../.claude/conventions/architecture.md)
 - FluentValidation, every rule with error code and message — [architecture](../.claude/conventions/architecture.md)
 - Entities: private constructor and static `Create` — [architecture](../.claude/conventions/architecture.md)
 - Expected failures return `OneOf<TResult, ErrorDto>` — [architecture](../.claude/conventions/architecture.md)
 - Mappers are extension methods, fixed folder layout per area — [architecture](../.claude/conventions/architecture.md)
-- Braces always, one type per file — [code-style](../.claude/conventions/code-style.md)
+- Braces always, one type per file, no comments explaining code — [code-style](../.claude/conventions/code-style.md)
 
 ### Build and tests
 
@@ -45,15 +55,14 @@
 ### Guardrails ([README](../README.md#guardrails))
 
 - Alert content is untrusted input
-- Secrets and personal data never go to the model (not enforced yet)
+- Secrets and personal data never go to the model (best-effort pattern redaction)
 - Agent never pushes to protected branches, merges or deploys (not enforced yet)
 - CI configuration and secrets are off limits
 
 ## Not implemented yet
 
-- Worker that claims incidents
-- Analysis workflow (`AlertIntake.AnalysisWorkflow` is an empty project)
-- Diagnosis, code fix, build and test run, draft PR
+- Claiming incidents with a lease and attempts
+- Code fix, build and test run, draft PR
 - Prometheus and Alertmanager setup
 - Durable storage
 - Endpoint authentication

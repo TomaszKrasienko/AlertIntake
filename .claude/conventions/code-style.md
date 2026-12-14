@@ -41,3 +41,10 @@ Entities do not guard against empty or blank strings (no `ArgumentException.Thro
 
 **Why:** Input is validated at the boundary with FluentValidation; repeating it in entities only adds noise.
 **How to apply:** `Incident`, `LogEvidence` and other entities assign the strings they get; validate external input in `<Area>/DTOs/Validators/`.
+
+## No comments that explain the code
+
+Do not add `//` comments that explain what code does or why; names and tests carry the meaning. XML `///` summaries on types and members are allowed.
+
+**Why:** Explaining comments add noise and drift away from the code.
+**How to apply:** In `src/` and `tests/`, including `PLAN.md` snippets being turned into code. The `// Arrange`, `// Act` and `// Assert` section markers in tests stay (see `testing.md`). If code needs explaining, rename or extract instead.

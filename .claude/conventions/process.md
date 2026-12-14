@@ -9,7 +9,7 @@
 
 ## feature-implement implements one plan step at a time
 
-`feature-implement` is the single entry point for implementing a feature planned by `feature-plan`. It implements one `PLAN.md` step per run, test-first, tracks progress in `.claude/documents/<feature-name>/state.json`, and asks the user about every deviation from the plan. It never commits.
+`feature-implement` is the single entry point for implementing a feature planned by `feature-plan`. It implements one `PLAN.md` step per run, test-first, tracks progress in `.claude/documents/<feature-name>/state.json`, and asks the user about every deviation from the plan. It never commits. This also covers fixes made after review feedback: anything beyond what the user asked for and what the plan says is asked about before it is done.
 
 **Why:** Small, reviewable increments that follow the plan and conventions; the user decides on every change of design and on when to commit.
 **How to apply:** Run `/feature-implement <feature-name> [step]`. Completed steps are read from `state.json`, not from `PLAN.md`. Commits happen only when the user asks, via `gitter`. When the last step is done, `feature-implement` asks whether to archive the feature folder to `.claude/documents/archive/<feature-name>/`.

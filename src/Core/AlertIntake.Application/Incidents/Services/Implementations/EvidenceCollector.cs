@@ -28,7 +28,6 @@ public sealed class EvidenceCollector(
             return Save(incident, NotCollectable(incident, $"Label '{ServiceLabel}' is missing."));
         }
 
-        // only whitelisted labels and the start time reach the log query
         var request = new GetLogsDto(service, incident.Labels.GetValueOrDefault(EnvironmentLabel), incident.StartsAt);
         var outcome = await logRetrievalService.GetAsync(request, cancellationToken).ConfigureAwait(false);
 

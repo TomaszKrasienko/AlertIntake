@@ -1,0 +1,25 @@
+using AlertIntake.AnalysisWorkflow.Diagnoses;
+using AlertIntake.AnalysisWorkflow.Diagnoses.DTOs;
+using AlertIntake.AnalysisWorkflow.Models.OpenAiCompatible.DTOs;
+using AlertIntake.Application.Common;
+using OneOf;
+
+namespace AlertIntake.AnalysisWorkflow.Models.OpenAiCompatible.Mappers;
+
+public static class OpenAiCompatibleMappingExtensions
+{
+    public static ChatCompletionRequestDto ToChatRequest(this ModelPromptDto prompt, string model) =>
+        new(model, [new ChatMessageDto("system", prompt.Instructions), new ChatMessageDto("user", prompt.Input)]);
+
+    public static OneOf<ModelReplyDto, ErrorDto> ToModelReply(this ChatCompletionResponseDto response)
+    {
+        var content = response.Choices is [var choice, ..] ? choice.Message?.Content : null;
+        if (string.IsNullOrWhiteSpace(content))
+        {
+            return new ErrorDto(DiagnosisErrors.ModelUnavailableCode, "Model provider returned an empty answer.",
+                new Dictionary<string, string[]>(StringComparer.Ordinal));
+        }
+
+        return new ModelReplyDto(content);
+    }
+}

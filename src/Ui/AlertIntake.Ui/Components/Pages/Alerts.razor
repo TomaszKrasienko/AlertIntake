@@ -97,6 +97,9 @@ else if (_state is { Status: AlertListStatus.Loaded })
             }
         </dl>
 
+        <h3>Diagnosis</h3>
+        <p>@_details.ToDiagnosisText()</p>
+
         @{
             var evidence = _details.ToEvidenceView();
         }
