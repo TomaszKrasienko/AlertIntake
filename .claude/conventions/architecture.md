@@ -17,17 +17,17 @@ Every rule sets both `.WithErrorCode(...)` and `.WithMessage(...)`. Error codes 
 
 ## Entities: private constructor and static Create
 
-Model entities (e.g. `Incident`) as classes with a private constructor and a static `Create` factory method that enforces invariants (guard clauses, generated id, initial status). Entities get their own unit tests (`<Entity>Tests`).
+Model entities (e.g. `Incident`) as classes with a private constructor and a static `Create` factory method that sets the generated id and the initial status. Entities get their own unit tests (`<Entity>Tests`).
 
 **Why:** An entity can only be built in a valid state, and creation rules live in one tested place.
-**How to apply:** `public static Incident Create(...)` validates arguments (e.g. `ArgumentException.ThrowIfNullOrWhiteSpace`), sets `Id` and initial `Status`, then calls the private constructor; properties have no public setters.
+**How to apply:** `public static Incident Create(...)` sets `Id` and initial `Status`, then calls the private constructor; properties have no public setters. Entities do not check for empty strings (see `code-style.md`).
 
 ## No exceptions for control flow: return OneOf
 
 Do not use exceptions for expected failures (validation errors, not found, conflicts). Operations that can fail return `OneOf<TResult, ErrorDto>`, where `ErrorDto` carries an error code, a message and optional details.
 
 **Why:** Failures are part of the method signature, callers must handle them, and there is no hidden control flow.
-**How to apply:** `ErrorDto` is `record ErrorDto(string Code, string Message, IReadOnlyDictionary<string, string[]> Details)`; mappings to and from it are extension methods (see "Mappers are extension methods"); error codes are constants per area (e.g. `AlertErrors.InvalidBatchCode = "alerts.invalid_batch"`). Callers handle results with plain control flow, not `.Match(...)` lambdas: `if (outcome.TryPickT1(out var error, out var result)) { return ...; }`, then continue with `result` (e.g. `return error.ToValidationProblem();` → `400` with `code` in the problem details). Guard clauses for programmer errors (e.g. `ArgumentException.ThrowIfNullOrWhiteSpace` in an entity's `Create`) may still throw: they signal bugs, not expected input.
+**How to apply:** `ErrorDto` is `record ErrorDto(string Code, string Message, IReadOnlyDictionary<string, string[]> Details)`; mappings to and from it are extension methods (see "Mappers are extension methods"); error codes are constants per area (e.g. `AlertErrors.InvalidBatchCode = "alerts.invalid_batch"`). Callers handle results with plain control flow, not `.Match(...)` lambdas: `if (outcome.TryPickT1(out var error, out var result)) { return ...; }`, then continue with `result` (e.g. `return error.ToValidationProblem();` → `400` with `code` in the problem details). Guard clauses for programmer errors (e.g. an empty collection where at least one item is required) may still throw: they signal bugs, not expected input.
 
 ## Folder layout per area: DTOs, Validators, Enums, Services
 

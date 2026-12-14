@@ -10,6 +10,8 @@ public sealed class Incident
     public DateTimeOffset StartsAt { get; }
     public string? GeneratorUrl { get; }
     public DateTimeOffset CreatedAt { get; }
+    public LogEvidence? Evidence { get; }
+    public string? NeedsHumanReason { get; }
 
     private Incident(
         Guid id,
@@ -19,7 +21,9 @@ public sealed class Incident
         IReadOnlyDictionary<string, string> annotations,
         DateTimeOffset startsAt,
         string? generatorUrl,
-        DateTimeOffset createdAt)
+        DateTimeOffset createdAt,
+        LogEvidence? evidence,
+        string? needsHumanReason)
     {
         Id = id;
         Fingerprint = fingerprint;
@@ -29,6 +33,17 @@ public sealed class Incident
         StartsAt = startsAt;
         GeneratorUrl = generatorUrl;
         CreatedAt = createdAt;
+        Evidence = evidence;
+        NeedsHumanReason = needsHumanReason;
+    }
+
+    public Incident WithEvidence(LogEvidence evidence) =>
+        new(Id, Fingerprint, Status, Labels, Annotations, StartsAt, GeneratorUrl, CreatedAt, evidence, NeedsHumanReason);
+
+    public Incident MarkNeedsHuman(string reason)
+    {
+        return new Incident(Id, Fingerprint, IncidentStatus.NeedsHuman, Labels, Annotations, StartsAt, GeneratorUrl,
+            CreatedAt, Evidence, reason);
     }
 
     public static Incident Create(
@@ -39,10 +54,6 @@ public sealed class Incident
         string? generatorUrl,
         DateTimeOffset createdAt)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(fingerprint);
-        ArgumentNullException.ThrowIfNull(labels);
-        ArgumentNullException.ThrowIfNull(annotations);
-
         return new Incident(
             Guid.NewGuid(),
             fingerprint,
@@ -51,6 +62,8 @@ public sealed class Incident
             annotations,
             startsAt,
             generatorUrl,
-            createdAt);
+            createdAt,
+            evidence: null,
+            needsHumanReason: null);
     }
 }

@@ -37,3 +37,8 @@ dd {
     margin: 0;
     overflow-wrap: anywhere;
 }
+
+.message {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}

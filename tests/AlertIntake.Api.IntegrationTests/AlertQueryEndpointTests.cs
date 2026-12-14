@@ -2,14 +2,13 @@ using System.Net;
 using System.Net.Http.Json;
 using AlertIntake.Api.Incidents.DTOs;
 using AlertIntake.Application.Incidents;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
 namespace AlertIntake.Api.IntegrationTests;
 
-public sealed class AlertQueryEndpointTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public sealed class AlertQueryEndpointTests(AlertIntakeApiFactory factory)
+    : IClassFixture<AlertIntakeApiFactory>
 {
     [Fact]
     public async Task GivenSavedAlert_WhenGetAlerts_ThenListContainsIt()
@@ -49,6 +48,42 @@ public sealed class AlertQueryEndpointTests(WebApplicationFactory<Program> facto
     }
 
     [Fact]
+    public async Task GivenProcessedAlert_WhenGetById_ThenReturnsEvidence()
+    {
+        // Arrange
+        var incident = await SaveAlertAsync("fp-details-evidence");
+
+        // Act
+        var alert = await GetProcessedAsync(incident.Id);
+
+        // Assert
+        alert.Status.ShouldBe("Open");
+        alert.NeedsHumanReason.ShouldBeNull();
+        var evidence = alert.Evidence.ShouldNotBeNull();
+        evidence.Status.ShouldBe("Collected");
+        evidence.Truncated.ShouldBeFalse();
+        evidence.Entries.ShouldHaveSingleItem().Message.ShouldBe(AlertIntakeApiFactory.LogMessage);
+    }
+
+    [Fact]
+    public async Task GivenLogSourceFailure_WhenGetById_ThenReturnsNeedsHumanReason()
+    {
+        // Arrange
+        await _client.PostAsJsonAsync("/alerts/alertmanager",
+            Payloads.FiringFor(AlertIntakeApiFactory.UnavailableService, "fp-details-failure"));
+        var repository = factory.Services.GetRequiredService<IIncidentRepository>();
+        var incident = repository.FindOpenByFingerprint("fp-details-failure").ShouldNotBeNull();
+
+        // Act
+        var alert = await GetProcessedAsync(incident.Id);
+
+        // Assert
+        alert.Status.ShouldBe("NeedsHuman");
+        alert.NeedsHumanReason.ShouldBe(AlertIntakeApiFactory.UnavailableMessage);
+        alert.Evidence.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task GivenUnknownId_WhenGetById_Then404WithErrorCode()
     {
         // Act
@@ -69,6 +104,23 @@ public sealed class AlertQueryEndpointTests(WebApplicationFactory<Program> facto
         await _client.PostAsJsonAsync("/alerts/alertmanager", Payloads.Firing(fingerprint)).ConfigureAwait(false);
         var repository = factory.Services.GetRequiredService<IIncidentRepository>();
         return repository.FindOpenByFingerprint(fingerprint).ShouldNotBeNull();
+    }
+
+    // the analysis runs in the background: ask until it has left its mark
+    private async Task<IncidentDetailsResponseDto> GetProcessedAsync(Guid id)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        while (true)
+        {
+            var alert = (await _client.GetFromJsonAsync<IncidentDetailsResponseDto>($"/alerts/{id}", timeout.Token)
+                .ConfigureAwait(false)).ShouldNotBeNull();
+            if (alert.Evidence is not null || alert.NeedsHumanReason is not null)
+            {
+                return alert;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(50), timeout.Token).ConfigureAwait(false);
+        }
     }
 
     private sealed record ProblemBody(string Code);

@@ -3,6 +3,7 @@ using AlertIntake.Application.Alerts.Enums;
 using AlertIntake.Application.Common;
 using AlertIntake.Application.Common.Mappers;
 using AlertIntake.Application.Incidents;
+using AlertIntake.Application.Incidents.Services;
 using FluentValidation;
 using OneOf;
 
@@ -11,7 +12,8 @@ namespace AlertIntake.Application.Alerts.Services.Implementations;
 public sealed class AlertIntakeService(
     IIncidentRepository repository,
     IValidator<AlertBatchDto> validator,
-    TimeProvider clock) : IAlertIntakeService
+    TimeProvider clock,
+    IIncidentQueue queue) : IAlertIntakeService
 {
     public OneOf<IntakeResultDto, ErrorDto> Intake(AlertBatchDto batch)
     {
@@ -37,6 +39,7 @@ public sealed class AlertIntakeService(
 
             if (repository.TryAddOpen(incident))
             {
+                queue.Enqueue(incident.Id);
                 created++;
             }
             else

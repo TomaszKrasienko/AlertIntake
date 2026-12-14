@@ -8,4 +8,6 @@ public sealed record IncidentDto(
     IReadOnlyDictionary<string, string> Annotations,
     DateTimeOffset StartsAt,
     string? GeneratorUrl,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    string? NeedsHumanReason,
+    LogEvidenceDto? Evidence);

@@ -27,8 +27,8 @@ public sealed class AlertClient(HttpClient httpClient) : IAlertClient
         return OneOf<IReadOnlyList<AlertDto>, ErrorDto>.FromT0(alerts);
     }
 
-    public Task<OneOf<AlertDto, ErrorDto>> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
-        GetAsync<AlertDto>($"{Endpoint}/{id}", cancellationToken);
+    public Task<OneOf<AlertDetailsDto, ErrorDto>> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
+        GetAsync<AlertDetailsDto>($"{Endpoint}/{id}", cancellationToken);
 
     private async Task<OneOf<TResponse, ErrorDto>> GetAsync<TResponse>(string uri, CancellationToken cancellationToken)
         where TResponse : class

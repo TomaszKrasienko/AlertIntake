@@ -8,5 +8,5 @@ public interface IAlertClient
 {
     Task<OneOf<IReadOnlyList<AlertDto>, ErrorDto>> GetAllAsync(CancellationToken cancellationToken);
 
-    Task<OneOf<AlertDto, ErrorDto>> GetByIdAsync(Guid id, CancellationToken cancellationToken);
+    Task<OneOf<AlertDetailsDto, ErrorDto>> GetByIdAsync(Guid id, CancellationToken cancellationToken);
 }

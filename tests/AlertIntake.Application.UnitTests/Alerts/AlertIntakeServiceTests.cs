@@ -3,6 +3,7 @@ using AlertIntake.Application.Alerts.DTOs;
 using AlertIntake.Application.Alerts.Enums;
 using AlertIntake.Application.Alerts.Services.Implementations;
 using AlertIntake.Application.Incidents;
+using AlertIntake.Application.Incidents.Services;
 using FluentValidation;
 using FluentValidation.Results;
 using NSubstitute;
@@ -38,6 +39,7 @@ public sealed class AlertIntakeServiceTests
         // Assert
         result.AsT0.Ignored.ShouldBe(1);
         _repository.DidNotReceive().TryAddOpen(Arg.Any<Incident>());
+        _queue.DidNotReceive().Enqueue(Arg.Any<Guid>());
     }
 
     [Fact]
@@ -87,6 +89,36 @@ public sealed class AlertIntakeServiceTests
         result.AsT1.Code.ShouldBe(AlertErrors.InvalidBatchCode);
         result.AsT1.Details.ShouldContainKey("Alerts[0].Fingerprint");
         _repository.DidNotReceive().TryAddOpen(Arg.Any<Incident>());
+        _queue.DidNotReceive().Enqueue(Arg.Any<Guid>());
+    }
+
+    [Fact]
+    public void GivenNewAlert_WhenIntake_ThenEnqueuesIncident()
+    {
+        // Arrange
+        Incident? stored = null;
+        _repository.TryAddOpen(Arg.Do<Incident>(i => stored = i)).Returns(true);
+        var batch = new AlertBatchDto([Alert("a")]);
+
+        // Act
+        _sut.Intake(batch);
+
+        // Assert
+        _queue.Received(1).Enqueue(stored.ShouldNotBeNull().Id);
+    }
+
+    [Fact]
+    public void GivenDuplicateAlert_WhenIntake_ThenEnqueuesNothing()
+    {
+        // Arrange
+        _repository.TryAddOpen(Arg.Any<Incident>()).Returns(false);
+        var batch = new AlertBatchDto([Alert("a")]);
+
+        // Act
+        _sut.Intake(batch);
+
+        // Assert
+        _queue.DidNotReceive().Enqueue(Arg.Any<Guid>());
     }
 
     #region Arrange
@@ -96,6 +128,7 @@ public sealed class AlertIntakeServiceTests
     private readonly IIncidentRepository _repository = Substitute.For<IIncidentRepository>();
     private readonly IValidator<AlertBatchDto> _validator = Substitute.For<IValidator<AlertBatchDto>>();
     private readonly TimeProvider _clock = Substitute.For<TimeProvider>();
+    private readonly IIncidentQueue _queue = Substitute.For<IIncidentQueue>();
     private readonly AlertIntakeService _sut;
 
     public AlertIntakeServiceTests()
@@ -103,7 +136,7 @@ public sealed class AlertIntakeServiceTests
         _clock.GetUtcNow().Returns(Now);
         _validator.Validate(Arg.Any<AlertBatchDto>()).Returns(new ValidationResult());
         _repository.TryAddOpen(Arg.Any<Incident>()).Returns(true);
-        _sut = new AlertIntakeService(_repository, _validator, _clock);
+        _sut = new AlertIntakeService(_repository, _validator, _clock, _queue);
     }
 
     private static IncomingAlertDto Alert(string fingerprint, AlertStatus status = AlertStatus.Firing) =>

@@ -42,26 +42,39 @@ public sealed class IncidentTests
         first.Id.ShouldNotBe(second.Id);
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
-    public void GivenBlankFingerprint_WhenCreate_ThenThrowsArgumentException(string fingerprint)
+    [Fact]
+    public void GivenOpenIncident_WhenWithEvidence_ThenNewInstanceWithEvidenceAndSameIdentity()
     {
+        // Arrange
+        var incident = CreateIncident();
+        var evidence = LogEvidence.NoLogsFound(CreatedAt);
+
         // Act
-        var act = () => CreateIncident(fingerprint);
+        var updated = incident.WithEvidence(evidence);
 
         // Assert
-        act.ShouldThrow<ArgumentException>();
+        updated.ShouldNotBeSameAs(incident);
+        updated.Id.ShouldBe(incident.Id);
+        updated.Fingerprint.ShouldBe(incident.Fingerprint);
+        updated.Status.ShouldBe(IncidentStatus.Open);
+        updated.Evidence.ShouldBe(evidence);
+        incident.Evidence.ShouldBeNull();
     }
 
     [Fact]
-    public void GivenNullLabels_WhenCreate_ThenThrowsArgumentNullException()
+    public void GivenOpenIncident_WhenMarkNeedsHuman_ThenStatusNeedsHumanWithReason()
     {
+        // Arrange
+        var incident = CreateIncident();
+
         // Act
-        var act = () => Incident.Create(Fingerprint, null!, Annotations, StartsAt, GeneratorUrl, CreatedAt);
+        var updated = incident.MarkNeedsHuman("Log source unavailable.");
 
         // Assert
-        act.ShouldThrow<ArgumentNullException>();
+        updated.Status.ShouldBe(IncidentStatus.NeedsHuman);
+        updated.NeedsHumanReason.ShouldBe("Log source unavailable.");
+        updated.Id.ShouldBe(incident.Id);
+        incident.Status.ShouldBe(IncidentStatus.Open);
     }
 
     #region Arrange
