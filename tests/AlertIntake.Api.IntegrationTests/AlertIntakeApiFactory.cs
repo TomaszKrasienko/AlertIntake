@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AlertIntake.AnalysisWorkflow.Diagnoses;
 using AlertIntake.AnalysisWorkflow.Diagnoses.DTOs;
+using AlertIntake.AnalysisWorkflow.Diagnoses.Enums;
 using AlertIntake.AnalysisWorkflow.Diagnoses.Services;
 using AlertIntake.Application.Common;
 using AlertIntake.Application.Logs;
@@ -19,19 +20,21 @@ namespace AlertIntake.Api.IntegrationTests;
 public sealed class AlertIntakeApiFactory : WebApplicationFactory<Program>
 {
     public const string LogMessage = "Database timeout";
+    private const string LogLevel = "Error";
+    private const string ServiceLabel = "service";
 
     /// <summary>The fake log provider fails for this service.</summary>
     public const string UnavailableService = "unavailable";
     public const string UnavailableMessage = "Log provider is unavailable.";
 
-    public const string Cause = "The database did not answer in time.";
+    public const string DiagnosisCause = "The database did not answer in time.";
 
     /// <summary>The fake model provider fails for this service.</summary>
     public const string ModelFailureService = "model-failure";
     public const string ModelFailureMessage = "Model provider is unavailable.";
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
-        builder.ConfigureTestServices(services =>
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+        => builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<ILogSource>();
             services.AddSingleton<ILogSource, FakeLogSource>();
@@ -43,14 +46,14 @@ public sealed class AlertIntakeApiFactory : WebApplicationFactory<Program>
     {
         public Task<OneOf<ModelReplyDto, ErrorDto>> CompleteAsync(ModelPromptDto prompt, CancellationToken cancellationToken)
         {
-            if (prompt.Input.Contains($"service={ModelFailureService}", StringComparison.Ordinal))
+            if (prompt.Input.Contains($"{ServiceLabel}={ModelFailureService}", StringComparison.Ordinal))
             {
                 var error = new ErrorDto(DiagnosisErrors.ModelUnavailableCode, ModelFailureMessage,
                     new Dictionary<string, string[]>(StringComparer.Ordinal));
                 return Task.FromResult<OneOf<ModelReplyDto, ErrorDto>>(error);
             }
 
-            var answer = JsonSerializer.Serialize(new Answer("Diagnosed", Cause), JsonSerializerOptions.Web);
+            var answer = JsonSerializer.Serialize(new Answer(nameof(DiagnosisOutcome.Diagnosed), DiagnosisCause), JsonSerializerOptions.Web);
             return Task.FromResult<OneOf<ModelReplyDto, ErrorDto>>(new ModelReplyDto(answer));
         }
 
@@ -68,7 +71,7 @@ public sealed class AlertIntakeApiFactory : WebApplicationFactory<Program>
                 return Task.FromResult<OneOf<LogBatchDto, ErrorDto>>(error);
             }
 
-            var batch = new LogBatchDto([new LogEntryDto(query.From, "Error", LogMessage)]);
+            var batch = new LogBatchDto([new LogEntryDto(query.From, LogLevel, LogMessage)]);
             return Task.FromResult<OneOf<LogBatchDto, ErrorDto>>(batch);
         }
     }

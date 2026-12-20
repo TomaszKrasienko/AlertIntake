@@ -1,7 +1,7 @@
 # AlertIntake — as is
 
 - Receives Alertmanager alerts, stores them as incidents in memory, collects their logs and has a model diagnose them
-- Verified at: `a3793b4`, plus uncommitted changes
+- Verified at: `9dae2af`, plus uncommitted changes
 
 ## Use cases
 
@@ -33,18 +33,18 @@
 ### Code
 
 - AI code only in the workflow project, prompts in files — [architecture](../.claude/conventions/architecture.md)
-- Options are validated immutable records, no hardcoded file paths — [architecture](../.claude/conventions/architecture.md)
+- Options are validated immutable records registered with `ValidateAndConfigure`, no hardcoded file paths — [architecture](../.claude/conventions/architecture.md)
 - No logic in repositories — [architecture](../.claude/conventions/architecture.md)
 - FluentValidation, every rule with error code and message — [architecture](../.claude/conventions/architecture.md)
 - Entities: private constructor and static `Create` — [architecture](../.claude/conventions/architecture.md)
 - Expected failures return `OneOf<TResult, ErrorDto>` — [architecture](../.claude/conventions/architecture.md)
 - Mappers are extension methods, fixed folder layout per area — [architecture](../.claude/conventions/architecture.md)
-- Braces always, one type per file, no comments explaining code — [code-style](../.claude/conventions/code-style.md)
+- Braces always, one type per file, no comments explaining code, no abbreviations, no magic strings, `=>` on its own line — [code-style](../.claude/conventions/code-style.md)
 
 ### Build and tests
 
 - Central package versions, warnings are errors — [build](../.claude/conventions/build.md)
-- Test-first, `GivenX_WhenY_ThenZ`, AAA — [testing](../.claude/conventions/testing.md)
+- Test-first, `GivenX_WhenY_ThenZ`, AAA, Arrange visible in the test, positive path first — [testing](../.claude/conventions/testing.md)
 - No tests of DI, repositories or framework behavior, no raw JSON — [testing](../.claude/conventions/testing.md)
 
 ### Workflow

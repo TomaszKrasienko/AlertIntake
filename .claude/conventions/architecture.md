@@ -69,4 +69,4 @@ Do not hardcode file or directory paths in code; they come from configuration. A
 Options are `sealed record`s with `init` properties. Mandatory values are `required` (never a `string.Empty` default) and checked at startup by a FluentValidation validator in `<Area>/Validators/`. Options reach services through constructor-injected `IOptions<T>`; a service that uses configuration is not a static class.
 
 **Why:** Configuration never changes at runtime, and a wrong setting must stop the start instead of failing on first use.
-**How to apply:** Register with `services.AddOptions<T>().Bind(...).ValidateWithFluentValidation()` next to the validator.
+**How to apply:** Register with `services.ValidateAndConfigure<TOptions, TValidator>(configuration, TOptions.SectionName)` (Infrastructure, `Common/ServiceCollectionOptionsExtensions.cs`): it binds the section, registers the validator and validates on start. Options and their validators live in Infrastructure (or the area that reads the configuration); Application reads values through an interface it owns, e.g. `ILogLimitsConfigurationProvider` for `LogOptions`.

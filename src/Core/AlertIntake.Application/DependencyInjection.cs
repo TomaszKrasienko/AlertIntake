@@ -25,7 +25,6 @@ public static class DependencyInjection
         services.AddSingleton<IIncidentQueue, InMemoryIncidentQueue>();
         services.AddSingleton<IAlertIntakeService, AlertIntakeService>();
         services.AddSingleton<IIncidentQueryService, IncidentQueryService>();
-        services.AddOptions<LogOptions>().ValidateWithFluentValidation();
         services.AddSingleton<LogRedactor>();
         services.AddSingleton<LogTrimmer>();
         services.AddTransient<ILogRetrievalService, LogRetrievalService>();

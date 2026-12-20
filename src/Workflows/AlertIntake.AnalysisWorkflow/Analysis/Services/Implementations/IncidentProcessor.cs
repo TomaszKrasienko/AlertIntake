@@ -33,7 +33,7 @@ public sealed class IncidentProcessor(
     private void MarkNeedsHuman(Guid incidentId)
     {
         var incident = repository.GetById(incidentId);
-        if (incident is not null && !repository.TryReplace(incident, incident.MarkNeedsHuman("Analysis workflow failed.")))
+        if (incident is not null && !repository.TryReplace(incident, incident.MarkNeedsHuman(AnalysisRunner.FailureMessage)))
         {
             logger.LogWarning("Incident {IncidentId} changed, it was not marked as needing a human", incidentId);
         }

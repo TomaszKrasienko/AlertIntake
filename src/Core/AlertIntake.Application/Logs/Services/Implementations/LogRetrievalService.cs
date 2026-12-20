@@ -3,7 +3,6 @@ using AlertIntake.Application.Common.Mappers;
 using AlertIntake.Application.Logs.DTOs;
 using AlertIntake.Application.Logs.Mappers;
 using FluentValidation;
-using Microsoft.Extensions.Options;
 using OneOf;
 
 namespace AlertIntake.Application.Logs.Services.Implementations;
@@ -13,7 +12,7 @@ public sealed class LogRetrievalService(
     IValidator<GetLogsDto> validator,
     LogRedactor redactor,
     LogTrimmer trimmer,
-    IOptions<LogOptions> options) : ILogRetrievalService
+    ILogLimitsConfigurationProvider logLimitsConfigurationProvider) : ILogRetrievalService
 {
     public async Task<OneOf<LogsDto, ErrorDto>> GetAsync(GetLogsDto request, CancellationToken cancellationToken)
     {
@@ -23,7 +22,7 @@ public sealed class LogRetrievalService(
             return validation.ToErrorDto(LogErrors.InvalidRequestCode, "Log request is invalid.");
         }
 
-        var outcome = await source.QueryAsync(request.ToLogQuery(options.Value), cancellationToken).ConfigureAwait(false);
+        var outcome = await source.QueryAsync(request.ToLogQuery(logLimitsConfigurationProvider), cancellationToken).ConfigureAwait(false);
         if (outcome.TryPickT1(out var error, out var batch))
         {
             return error;

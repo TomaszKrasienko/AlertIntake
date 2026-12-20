@@ -6,7 +6,6 @@ using AlertIntake.Application.Logs.Services;
 using AlertIntake.Application.Logs.Services.Implementations;
 using FluentValidation;
 using FluentValidation.Results;
-using Microsoft.Extensions.Options;
 using NSubstitute;
 using OneOf;
 using Shouldly;
@@ -19,10 +18,10 @@ public sealed class LogRetrievalServiceTests
     public async Task GivenLogs_WhenGet_ThenReturnsRedactedLogs()
     {
         // Arrange
-        SourceReturns(new LogBatchDto([new LogEntryDto(_at, "Error", "password=hunter2 failed")]));
+        SetupLogSourceToReturn(new LogBatchDto([new LogEntryDto(_alertTime, "Error", "password=hunter2 failed")]));
 
         // Act
-        var result = await _sut.GetAsync(_request, CancellationToken.None);
+        var result = await _logRetrievalService.GetAsync(_request, CancellationToken.None);
 
         // Assert
         result.AsT0.Entries.ShouldHaveSingleItem().Message.ShouldBe("password=[REDACTED:secret] failed");
@@ -33,14 +32,14 @@ public sealed class LogRetrievalServiceTests
     public async Task GivenRequest_WhenGet_ThenQueriesWindowAroundMomentAndOneLineOverLimit()
     {
         // Arrange
-        SourceReturns(new LogBatchDto([]));
+        SetupLogSourceToReturn(new LogBatchDto([]));
 
         // Act
-        await _sut.GetAsync(_request, CancellationToken.None);
+        await _logRetrievalService.GetAsync(_request, CancellationToken.None);
 
         // Assert
         await _source.Received(1).QueryAsync(
-            new LogQueryDto("orders", "staging", _at.AddMinutes(-15), _at.AddMinutes(5), LogSeverity.Warning, 201),
+            new LogQueryDto("orders", "staging", _alertTime.AddMinutes(-15), _alertTime.AddMinutes(5), LogSeverity.Warning, 201),
             Arg.Any<CancellationToken>());
     }
 
@@ -48,10 +47,10 @@ public sealed class LogRetrievalServiceTests
     public async Task GivenNoLogs_WhenGet_ThenReturnsEmptyResult()
     {
         // Arrange
-        SourceReturns(new LogBatchDto([]));
+        SetupLogSourceToReturn(new LogBatchDto([]));
 
         // Act
-        var result = await _sut.GetAsync(_request, CancellationToken.None);
+        var result = await _logRetrievalService.GetAsync(_request, CancellationToken.None);
 
         // Assert
         result.AsT0.Entries.ShouldBeEmpty();
@@ -65,7 +64,7 @@ public sealed class LogRetrievalServiceTests
         _validator.Validate(_request).Returns(new ValidationResult([new ValidationFailure("Service", "Service is required.")]));
 
         // Act
-        var result = await _sut.GetAsync(_request, CancellationToken.None);
+        var result = await _logRetrievalService.GetAsync(_request, CancellationToken.None);
 
         // Assert
         result.AsT1.Code.ShouldBe(LogErrors.InvalidRequestCode);
@@ -78,10 +77,10 @@ public sealed class LogRetrievalServiceTests
     {
         // Arrange
         var error = new ErrorDto(LogErrors.SourceUnavailableCode, "Seq is unreachable.", new Dictionary<string, string[]>(StringComparer.Ordinal));
-        SourceReturns(error);
+        SetupLogSourceToReturn(error);
 
         // Act
-        var result = await _sut.GetAsync(_request, CancellationToken.None);
+        var result = await _logRetrievalService.GetAsync(_request, CancellationToken.None);
 
         // Assert
         result.AsT1.ShouldBe(error);
@@ -90,22 +89,33 @@ public sealed class LogRetrievalServiceTests
 
     #region Arrange
 
-    private readonly DateTimeOffset _at = new(2026, 12, 12, 10, 0, 0, TimeSpan.Zero);
+    private readonly DateTimeOffset _alertTime = new(2026, 12, 12, 10, 0, 0, TimeSpan.Zero);
     private readonly ILogSource _source = Substitute.For<ILogSource>();
     private readonly IValidator<GetLogsDto> _validator = Substitute.For<IValidator<GetLogsDto>>();
+    private readonly ILogLimitsConfigurationProvider _logLimitsConfigurationProvider = Substitute.For<ILogLimitsConfigurationProvider>();
     private readonly GetLogsDto _request;
-    private readonly LogRetrievalService _sut;
+    private readonly LogRetrievalService _logRetrievalService;
 
     public LogRetrievalServiceTests()
     {
-        _request = new GetLogsDto("orders", "staging", _at);
+        _request = new GetLogsDto("orders", "staging", _alertTime);
         _validator.Validate(Arg.Any<GetLogsDto>()).Returns(new ValidationResult());
-        var options = Options.Create(new LogOptions());
-        _sut = new LogRetrievalService(_source, _validator, new LogRedactor(), new LogTrimmer(options), options);
+        _logLimitsConfigurationProvider.GetWindowBefore().Returns(TimeSpan.FromMinutes(15));
+        _logLimitsConfigurationProvider.GetWindowAfter().Returns(TimeSpan.FromMinutes(5));
+        _logLimitsConfigurationProvider.GetMinimumLevel().Returns(LogSeverity.Warning);
+        _logLimitsConfigurationProvider.GetMaxLines().Returns(200);
+        _logLimitsConfigurationProvider.GetMaxLineLength().Returns(2_000);
+        _logLimitsConfigurationProvider.GetMaxBytes().Returns(32_768);
+        _logRetrievalService = new LogRetrievalService(
+            _source,
+            _validator,
+            new LogRedactor(),
+            new LogTrimmer(_logLimitsConfigurationProvider),
+            _logLimitsConfigurationProvider);
     }
 
-    private void SourceReturns(OneOf<LogBatchDto, ErrorDto> outcome) =>
-        _source.QueryAsync(Arg.Any<LogQueryDto>(), Arg.Any<CancellationToken>()).Returns(outcome);
+    private void SetupLogSourceToReturn(OneOf<LogBatchDto, ErrorDto> outcome)
+        => _source.QueryAsync(Arg.Any<LogQueryDto>(), Arg.Any<CancellationToken>()).Returns(outcome);
 
     #endregion
 }

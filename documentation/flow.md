@@ -243,6 +243,7 @@ sequenceDiagram
     participant Seq as Seq
     participant Red as LogRedactor
     participant T as LogTrimmer
+    participant P as ILogLimitsConfigurationProvider
 
     C->>EP: GET /logs
     EP->>S: GetAsync(request)
@@ -250,6 +251,7 @@ sequenceDiagram
         S-->>EP: ErrorDto logs.invalid_request
         EP-->>C: 400 with code
     else valid
+        S->>P: window, level and line limit
         S->>L: QueryAsync(window, level, limit)
         L->>Seq: GET api/events
         alt Seq failed
@@ -258,6 +260,7 @@ sequenceDiagram
         else
             S->>Red: Redact(entries)
             S->>T: Trim(entries)
+            T->>P: line, length and size limits
             EP-->>C: 200 entries and truncated flag
         end
     end
@@ -265,6 +268,7 @@ sequenceDiagram
 
 ### Rules
 
+- Limits are the `Logs` settings, read through `ILogLimitsConfigurationProvider` (implemented in Infrastructure)
 - Window: 15 minutes before to 5 minutes after, level `Warning` and above
 - At most 200 lines, 2000 characters per line, 32 KB in total
 - Service and environment: letters, digits, `.`, `_`, `-`, up to 128 characters
@@ -278,3 +282,5 @@ sequenceDiagram
 - `src/Infrastructure/AlertIntake.Infrastructure/Logs/Seq/SeqLogSource.cs`
 - `src/Core/AlertIntake.Application/Logs/Services/Implementations/LogRedactor.cs`
 - `src/Core/AlertIntake.Application/Logs/Services/Implementations/LogTrimmer.cs`
+- `src/Core/AlertIntake.Application/Logs/Services/ILogLimitsConfigurationProvider.cs`
+- `src/Infrastructure/AlertIntake.Infrastructure/Logs/Services/Implementations/LogLimitsConfigurationProvider.cs`

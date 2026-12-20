@@ -5,6 +5,8 @@ namespace AlertIntake.AnalysisWorkflow.Analysis.Services.Implementations;
 
 public sealed class AnalysisRunner(EvidenceExecutor evidenceExecutor, DiagnosisExecutor diagnosisExecutor) : IAnalysisRunner
 {
+    public const string FailureMessage = "Analysis workflow failed.";
+
     public async Task RunAsync(Guid incidentId, CancellationToken cancellationToken)
     {
         var workflow = new WorkflowBuilder(evidenceExecutor)
@@ -21,7 +23,7 @@ public sealed class AnalysisRunner(EvidenceExecutor evidenceExecutor, DiagnosisE
             var failure = run.OutgoingEvents.OfType<WorkflowErrorEvent>().FirstOrDefault();
             if (failure is not null)
             {
-                throw new InvalidOperationException("Analysis workflow failed.", failure.Exception);
+                throw new InvalidOperationException(FailureMessage, failure.Exception);
             }
         }
     }

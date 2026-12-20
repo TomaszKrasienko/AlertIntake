@@ -8,8 +8,12 @@ namespace AlertIntake.AnalysisWorkflow.Models.OpenAiCompatible.Mappers;
 
 public static class OpenAiCompatibleMappingExtensions
 {
-    public static ChatCompletionRequestDto ToChatRequest(this ModelPromptDto prompt, string model) =>
-        new(model, [new ChatMessageDto("system", prompt.Instructions), new ChatMessageDto("user", prompt.Input)]);
+    private const string SystemRole = "system";
+    private const string UserRole = "user";
+    private const string EmptyAnswerMessage = "Model provider returned an empty answer.";
+
+    public static ChatCompletionRequestDto ToChatRequest(this ModelPromptDto prompt, string model)
+        => new(model, [new ChatMessageDto(SystemRole, prompt.Instructions), new ChatMessageDto(UserRole, prompt.Input)]);
 
     public static OneOf<ModelReplyDto, ErrorDto> ToModelReply(this ChatCompletionResponseDto response)
     {

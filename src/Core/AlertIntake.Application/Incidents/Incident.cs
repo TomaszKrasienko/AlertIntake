@@ -40,18 +40,23 @@ public sealed class Incident
         Diagnosis = diagnosis;
     }
 
-    public Incident WithEvidence(LogEvidence evidence) => With(Status, evidence, NeedsHumanReason, Diagnosis);
+    public Incident WithEvidence(LogEvidence evidence)
+        => With(Status, evidence, NeedsHumanReason, Diagnosis);
 
-    public Incident WithDiagnosis(string diagnosis) => With(Status, Evidence, NeedsHumanReason, diagnosis);
+    public Incident WithDiagnosis(string diagnosis)
+        => With(Status, Evidence, NeedsHumanReason, diagnosis);
 
-    public Incident MarkDiagnosed() => With(IncidentStatus.Diagnosed, Evidence, NeedsHumanReason, Diagnosis);
+    public Incident MarkDiagnosed()
+        => With(IncidentStatus.Diagnosed, Evidence, NeedsHumanReason, Diagnosis);
 
-    public Incident MarkNeedsSourceCode() => With(IncidentStatus.NeedsSourceCode, Evidence, NeedsHumanReason, Diagnosis);
+    public Incident MarkNeedsSourceCode()
+        => With(IncidentStatus.NeedsSourceCode, Evidence, NeedsHumanReason, Diagnosis);
 
-    public Incident MarkNeedsHuman(string reason) => With(IncidentStatus.NeedsHuman, Evidence, reason, Diagnosis);
+    public Incident MarkNeedsHuman(string reason)
+        => With(IncidentStatus.NeedsHuman, Evidence, reason, Diagnosis);
 
-    private Incident With(IncidentStatus status, LogEvidence? evidence, string? needsHumanReason, string? diagnosis) =>
-        new(Id, Fingerprint, status, Labels, Annotations, StartsAt, GeneratorUrl, CreatedAt, evidence,
+    private Incident With(IncidentStatus status, LogEvidence? evidence, string? needsHumanReason, string? diagnosis)
+        => new(Id, Fingerprint, status, Labels, Annotations, StartsAt, GeneratorUrl, CreatedAt, evidence,
             needsHumanReason, diagnosis);
 
     public static Incident Create(

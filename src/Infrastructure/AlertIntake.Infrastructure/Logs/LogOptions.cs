@@ -1,6 +1,6 @@
 using AlertIntake.Application.Logs.Enums;
 
-namespace AlertIntake.Application.Logs;
+namespace AlertIntake.Infrastructure.Logs;
 
 public sealed record LogOptions
 {

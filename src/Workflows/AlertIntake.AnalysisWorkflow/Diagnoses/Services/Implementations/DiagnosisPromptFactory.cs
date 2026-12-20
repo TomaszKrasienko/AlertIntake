@@ -9,9 +9,13 @@ namespace AlertIntake.AnalysisWorkflow.Diagnoses.Services.Implementations;
 public sealed class DiagnosisPromptFactory(LogRedactor redactor, IDiagnosisInstructionsProvider instructionsProvider)
 {
     private const int MaxAlertLength = 4000;
+    private const string AlertStartTag = "<alert>";
+    private const string AlertEndTag = "</alert>";
+    private const string LogsStartTag = "<logs>";
+    private const string LogsEndTag = "</logs>";
 
-    public ModelPromptDto Create(Incident incident) =>
-        new(instructionsProvider.Get(), $"<alert>\n{Alert(incident)}\n</alert>\n<logs>\n{Logs(incident)}\n</logs>");
+    public ModelPromptDto Create(Incident incident)
+        => new(instructionsProvider.Get(), $"{AlertStartTag}\n{Alert(incident)}\n{AlertEndTag}\n{LogsStartTag}\n{Logs(incident)}\n{LogsEndTag}");
 
     private string Alert(Incident incident)
     {
@@ -21,10 +25,10 @@ public sealed class DiagnosisPromptFactory(LogRedactor redactor, IDiagnosisInstr
         return text.Length > MaxAlertLength ? text[..MaxAlertLength] : text;
     }
 
-    private static IEnumerable<string> Lines(IReadOnlyDictionary<string, string> values) =>
-        values.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key}={pair.Value}");
+    private static IEnumerable<string> Lines(IReadOnlyDictionary<string, string> values)
+        => values.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key}={pair.Value}");
 
-    private static string Logs(Incident incident) =>
-        string.Join('\n', (incident.Evidence?.Entries ?? []).Select(entry =>
+    private static string Logs(Incident incident)
+        => string.Join('\n', (incident.Evidence?.Entries ?? []).Select(entry =>
             string.Create(CultureInfo.InvariantCulture, $"{entry.Timestamp:O} {entry.Level} {entry.Message}")));
 }

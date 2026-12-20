@@ -13,12 +13,17 @@ public sealed class DiagnosisService(
     DiagnosisPromptFactory promptFactory,
     ILanguageModel languageModel) : IDiagnosisService
 {
+    private const string NoLogsFoundReason = "No logs were found for the alert.";
+    private const string NotCollectableReasonPrefix = "Logs could not be collected: ";
+    private const string NoLogsCollectedReason = "No logs were collected for the alert.";
+    private const string CauseUnknownReason = "The model could not determine the cause.";
+
     public async Task<OneOf<Incident, ErrorDto>> DiagnoseAsync(Guid incidentId, CancellationToken cancellationToken)
     {
         var incident = repository.GetById(incidentId);
         if (incident is null)
         {
-            return Error(IncidentErrors.NotFoundCode, "Alert was not found.");
+            return Error(IncidentErrors.NotFoundCode, IncidentErrors.NotFoundMessage);
         }
 
         if (incident.Status != IncidentStatus.Open)
@@ -45,12 +50,13 @@ public sealed class DiagnosisService(
         return Save(incident, Apply(incident, diagnosis));
     }
 
-    private static string MissingLogsReason(LogEvidence? evidence) => evidence?.Status switch
-    {
-        EvidenceStatus.NoLogsFound => "No logs were found for the alert.",
-        EvidenceStatus.NotCollectable => $"Logs could not be collected: {evidence.Reason}",
-        _ => "No logs were collected for the alert."
-    };
+    private static string MissingLogsReason(LogEvidence? evidence)
+        => evidence?.Status switch
+        {
+            EvidenceStatus.NoLogsFound => NoLogsFoundReason,
+            EvidenceStatus.NotCollectable => $"{NotCollectableReasonPrefix}{evidence.Reason}",
+            _ => NoLogsCollectedReason
+        };
 
     private static Incident Apply(Incident incident, DiagnosisDto diagnosis)
     {
@@ -59,7 +65,7 @@ public sealed class DiagnosisService(
         {
             DiagnosisOutcome.Diagnosed => diagnosed.MarkDiagnosed(),
             DiagnosisOutcome.NeedsSourceCode => diagnosed.MarkNeedsSourceCode(),
-            _ => diagnosed.MarkNeedsHuman("The model could not determine the cause.")
+            _ => diagnosed.MarkNeedsHuman(CauseUnknownReason)
         };
     }
 
@@ -67,12 +73,12 @@ public sealed class DiagnosisService(
     {
         if (!repository.TryReplace(current, updated))
         {
-            return Error(IncidentErrors.ConcurrentUpdateCode, "Alert was changed in the meantime.");
+            return Error(IncidentErrors.ConcurrentUpdateCode, IncidentErrors.ConcurrentUpdateMessage);
         }
 
         return updated;
     }
 
-    private static ErrorDto Error(string code, string message) =>
-        new(code, message, new Dictionary<string, string[]>(StringComparer.Ordinal));
+    private static ErrorDto Error(string code, string message)
+        => new(code, message, new Dictionary<string, string[]>(StringComparer.Ordinal));
 }

@@ -14,18 +14,19 @@ public sealed class EvidenceCollector(
 {
     private const string ServiceLabel = "service";
     private const string EnvironmentLabel = "environment";
+    private const string ServiceLabelMissingMessage = $"Label '{ServiceLabel}' is missing.";
 
     public async Task<OneOf<Incident, ErrorDto>> CollectAsync(Guid incidentId, CancellationToken cancellationToken)
     {
         var incident = repository.GetById(incidentId);
         if (incident is null)
         {
-            return Error(IncidentErrors.NotFoundCode, "Alert was not found.");
+            return Error(IncidentErrors.NotFoundCode, IncidentErrors.NotFoundMessage);
         }
 
         if (!incident.Labels.TryGetValue(ServiceLabel, out var service) || string.IsNullOrWhiteSpace(service))
         {
-            return Save(incident, NotCollectable(incident, $"Label '{ServiceLabel}' is missing."));
+            return Save(incident, NotCollectable(incident, ServiceLabelMissingMessage));
         }
 
         var request = new GetLogsDto(service, incident.Labels.GetValueOrDefault(EnvironmentLabel), incident.StartsAt);
@@ -53,7 +54,7 @@ public sealed class EvidenceCollector(
     {
         if (!repository.TryReplace(current, updated))
         {
-            return Error(IncidentErrors.ConcurrentUpdateCode, "Alert was changed in the meantime.");
+            return Error(IncidentErrors.ConcurrentUpdateCode, IncidentErrors.ConcurrentUpdateMessage);
         }
 
         return updated;

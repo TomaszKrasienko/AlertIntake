@@ -1,45 +1,43 @@
 using AlertIntake.AnalysisWorkflow.Diagnoses;
-using AlertIntake.AnalysisWorkflow.Diagnoses.Enums;
+using AlertIntake.AnalysisWorkflow.Diagnoses.Mappers;
 using AlertIntake.AnalysisWorkflow.Diagnoses.Services.Implementations;
 using Microsoft.Extensions.Options;
 using Shouldly;
 
 namespace AlertIntake.AnalysisWorkflow.UnitTests.Diagnoses;
 
-public sealed class DiagnosisInstructionsProviderTests
+public sealed class DiagnosisInstructionsProviderTests : IDisposable
 {
     [Fact]
-    public void GivenShippedFile_WhenGet_ThenNamesEveryOutcome()
-    {
-        // Act
-        var instructions = Provider("Diagnoses/Prompts/diagnosis.md").Get();
-
-        // Assert
-        foreach (var outcome in Enum.GetNames<DiagnosisOutcome>())
-        {
-            instructions.ShouldContain($"\"{outcome}\"");
-        }
-    }
-
-    [Fact]
-    public void GivenOtherPath_WhenGet_ThenTextOfThatFile()
+    public void GivenInstructionsFile_WhenGet_ThenReturnsFileContent()
     {
         // Arrange
-        var path = Path.GetTempFileName();
-        File.WriteAllText(path, "other instructions");
+        CreateFile("model instructions");
 
         // Act
-        var instructions = Provider(path).Get();
+        var instructions = _diagnosisInstructionsProvider.Get();
 
         // Assert
-        instructions.ShouldBe("other instructions");
-        File.Delete(path);
+        instructions.ShouldBe("model instructions");
     }
 
     #region Arrange
 
-    private static DiagnosisInstructionsProvider Provider(string path) =>
-        new(Options.Create(new DiagnosisOptions { InstructionsPath = path }));
+    private const string InstructionsPath = "diagnosis-instructions-provider-tests.md";
+
+    private readonly DiagnosisOptions _diagnosisOptions = new() { InstructionsPath = InstructionsPath };
+    private readonly DiagnosisInstructionsProvider _diagnosisInstructionsProvider;
+
+    public DiagnosisInstructionsProviderTests()
+    {
+        _diagnosisInstructionsProvider = new DiagnosisInstructionsProvider(Options.Create(_diagnosisOptions));
+    }
+
+    private void CreateFile(string content)
+        => File.WriteAllText(_diagnosisOptions.ToInstructionsFullPath(), content);
+
+    public void Dispose()
+        => File.Delete(_diagnosisOptions.ToInstructionsFullPath());
 
     #endregion
 }

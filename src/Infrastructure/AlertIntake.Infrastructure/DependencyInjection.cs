@@ -1,7 +1,11 @@
 using AlertIntake.Application.Common;
+using AlertIntake.Infrastructure.Common;
 using AlertIntake.Application.Logs.Services;
+using AlertIntake.Infrastructure.Logs;
 using AlertIntake.Infrastructure.Logs.Seq;
 using AlertIntake.Infrastructure.Logs.Seq.Validators;
+using AlertIntake.Infrastructure.Logs.Services.Implementations;
+using AlertIntake.Infrastructure.Logs.Validators;
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,10 +21,9 @@ public static class DependencyInjection
     /// <summary>To use another log provider, register a different <see cref="ILogSource"/> here.</summary>
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddSingleton<IValidator<SeqOptions>, SeqOptionsValidator>();
-        services.AddOptions<SeqOptions>()
-            .Bind(configuration.GetSection(SeqOptions.SectionName))
-            .ValidateWithFluentValidation();
+        services.ValidateAndConfigure<LogOptions, LogOptionsValidator>(configuration, LogOptions.SectionName);
+        services.AddSingleton<ILogLimitsConfigurationProvider, LogLimitsConfigurationProvider>();
+        services.ValidateAndConfigure<SeqOptions, SeqOptionsValidator>(configuration, SeqOptions.SectionName);
         services.AddHttpClient<ILogSource, SeqLogSource>((provider, client) =>
         {
             var seq = provider.GetRequiredService<IOptions<SeqOptions>>().Value;

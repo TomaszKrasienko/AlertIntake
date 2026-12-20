@@ -26,7 +26,7 @@ public sealed class OpenAiCompatibleMappingExtensionsTests
     public void GivenResponseWithContent_WhenToModelReply_ThenReplyText()
     {
         // Arrange
-        var response = Response("the answer");
+        var response = CreateResponseWithContent("the answer");
 
         // Act
         var result = response.ToModelReply();
@@ -48,16 +48,16 @@ public sealed class OpenAiCompatibleMappingExtensionsTests
 
     #region Arrange
 
-    public static TheoryData<ChatCompletionResponseDto> EmptyResponses => new()
+    public static TheoryData<ChatCompletionResponseDto> EmptyResponses { get; } = new()
     {
         new ChatCompletionResponseDto(null),
         new ChatCompletionResponseDto([]),
         new ChatCompletionResponseDto([new ChatChoiceDto(null)]),
-        Response("  "),
+        CreateResponseWithContent("  "),
     };
 
-    private static ChatCompletionResponseDto Response(string content) =>
-        new([new ChatChoiceDto(new ChatMessageDto("assistant", content))]);
+    private static ChatCompletionResponseDto CreateResponseWithContent(string content)
+        => new([new ChatChoiceDto(new ChatMessageDto("assistant", content))]);
 
     #endregion
 }

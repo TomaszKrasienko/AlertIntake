@@ -70,7 +70,7 @@ Capture thrown exceptions with xUnit `Record` in `// Act` and assert on the resu
 
 ```csharp
 // Act
-var exception = await Record.ExceptionAsync(() => _sut.RunAsync(id, CancellationToken.None));
+var exception = await Record.ExceptionAsync(() => _analysisRunner.RunAsync(id, CancellationToken.None));
 
 // Assert
 exception.ShouldBeOfType<InvalidOperationException>();
@@ -89,3 +89,17 @@ Do not write unit tests for a query that only fetches from a repository and retu
 
 **Why:** Such a test only verifies the mock setup.
 **How to apply:** No unit test for pass-through, field mapping or empty-result cases of a query service. Unit test only real logic in it (e.g. filtering, ordering rules, not-found handling).
+
+## Arrange stays visible in the test
+
+Keep the scenario-specific Arrange in the test method body. Helpers in `#region Arrange` only build shared plumbing and have descriptive names that say what they create (e.g. `CreateReplyWithJsonAnswer`, `CreateFile`), never short names like `Reply` or `Provider`.
+
+**Why:** A reader must see what the test sets up without jumping to private methods.
+**How to apply:** Fields, constants and helpers live in `#region Arrange`; the data that makes the scenario distinct is passed or written inline in the test.
+
+## Test scope: positive path first, no excess tests
+
+Every unit under test has a positive-path test first, followed by negative cases in execution order. Do not add tests that only repeat covered behavior or check shipped content (e.g. that a shipped file names every enum value).
+
+**Why:** The happy path documents the behavior and negative cases follow the code's order; extra tests add noise.
+**How to apply:** e.g. a mapper gets a JSON-reply positive test, a known-outcome positive test, then unreadable reply, unknown outcome and max-length cases.

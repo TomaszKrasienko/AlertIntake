@@ -6,8 +6,10 @@ namespace AlertIntake.AnalysisWorkflow.Analysis.Executors;
 
 /// <summary>Second workflow step: saves the diagnosis of the incident.</summary>
 public sealed class DiagnosisExecutor(IDiagnosisService diagnosisService, ILogger<DiagnosisExecutor> logger)
-    : Executor<Guid, Guid>("diagnosis")
+    : Executor<Guid, Guid>(ExecutorId)
 {
+    private const string ExecutorId = "diagnosis";
+
     public override async ValueTask<Guid> HandleAsync(
         Guid message,
         IWorkflowContext context,

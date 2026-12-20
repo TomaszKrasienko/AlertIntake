@@ -9,14 +9,27 @@ namespace AlertIntake.AnalysisWorkflow.UnitTests.Diagnoses;
 
 public sealed class DiagnosisMappingExtensionsTests
 {
+    [Fact]
+    public void GivenJsonFormattedReply_WhenToDiagnosis_ThenReturnsDiagnosisWithOutcomeAndCause()
+    {
+        // Arrange
+        var reply = CreateReplyWithJsonAnswer("Diagnosed", "Database pool exhausted.");
+
+        // Act
+        var result = reply.ToDiagnosis();
+
+        // Assert
+        result.AsT0.ShouldBe(new DiagnosisDto(DiagnosisOutcome.Diagnosed, "Database pool exhausted."));
+    }
+
     [Theory]
     [InlineData("Diagnosed", DiagnosisOutcome.Diagnosed)]
     [InlineData("NeedsSourceCode", DiagnosisOutcome.NeedsSourceCode)]
     [InlineData("needshuman", DiagnosisOutcome.NeedsHuman)]
-    public void GivenKnownOutcome_WhenToDiagnosis_ThenDiagnosis(string outcome, DiagnosisOutcome expected)
+    public void GivenKnownOutcome_WhenToDiagnosis_ThenReturnsDiagnosisWithParsedCause(string outcome, DiagnosisOutcome expected)
     {
         // Arrange
-        var reply = Reply(outcome, "Database pool exhausted.");
+        var reply = CreateReplyWithJsonAnswer(outcome, "  Database pool exhausted.  ");
 
         // Act
         var result = reply.ToDiagnosis();
@@ -25,24 +38,11 @@ public sealed class DiagnosisMappingExtensionsTests
         result.AsT0.ShouldBe(new DiagnosisDto(expected, "Database pool exhausted."));
     }
 
-    [Theory]
-    [InlineData("Open")]
-    [InlineData("1")]
-    [InlineData("")]
-    public void GivenUnknownOutcome_WhenToDiagnosis_ThenUnreadableError(string outcome)
-    {
-        // Act
-        var result = Reply(outcome, "cause").ToDiagnosis();
-
-        // Assert
-        result.AsT1.Code.ShouldBe(DiagnosisErrors.UnreadableAnswerCode);
-    }
-
     [Fact]
-    public void GivenFencedReply_WhenToDiagnosis_ThenDiagnosis()
+    public void GivenReplyWrappedInCodeFence_WhenToDiagnosis_ThenReturnsDiagnosis()
     {
         // Arrange
-        var reply = new ModelReplyDto($"```json\n{Reply("Diagnosed", "cause").Text}\n```");
+        var reply = new ModelReplyDto($"```json\n{CreateReplyWithJsonAnswer("Diagnosed", "cause").Text}\n```");
 
         // Act
         var result = reply.ToDiagnosis();
@@ -52,33 +52,64 @@ public sealed class DiagnosisMappingExtensionsTests
     }
 
     [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
     [InlineData("The database is down.")]
     [InlineData("} nothing {")]
     [InlineData("{ not json }")]
-    public void GivenPlainText_WhenToDiagnosis_ThenUnreadableError(string text)
+    public void GivenBadFormattedReply_WhenToDiagnosis_ThenUnreadableError(string text)
     {
+        // Arrange
+        var reply = new ModelReplyDto(text);
+
         // Act
-        var result = new ModelReplyDto(text).ToDiagnosis();
+        var result = reply.ToDiagnosis();
+
+        // Assert
+        result.AsT1.Code.ShouldBe(DiagnosisErrors.UnreadableAnswerCode);
+    }
+
+    [Theory]
+    [InlineData("Open")]
+    [InlineData("1")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void GivenUnknownOutcome_WhenToDiagnosis_ThenUnreadableError(string? outcome)
+    {
+        // Arrange
+        var reply = CreateReplyWithJsonAnswer(outcome, "cause");
+
+        // Act
+        var result = reply.ToDiagnosis();
+
+        // Assert
+        result.AsT1.Code.ShouldBe(DiagnosisErrors.UnreadableAnswerCode);
+    }
+
+    [Theory]
+    [InlineData("  ")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void GivenBlankCause_WhenToDiagnosis_ThenUnreadableError(string? cause)
+    {
+        // Arrange
+        var reply = CreateReplyWithJsonAnswer("Diagnosed", cause);
+
+        // Act
+        var result = reply.ToDiagnosis();
 
         // Assert
         result.AsT1.Code.ShouldBe(DiagnosisErrors.UnreadableAnswerCode);
     }
 
     [Fact]
-    public void GivenBlankCause_WhenToDiagnosis_ThenUnreadableError()
+    public void GivenTooLongCause_WhenToDiagnosis_ThenCauseCutToMaxLength()
     {
-        // Act
-        var result = Reply("Diagnosed", "  ").ToDiagnosis();
+        // Arrange
+        var reply = CreateReplyWithJsonAnswer("Diagnosed", new string('x', 3000));
 
-        // Assert
-        result.AsT1.Code.ShouldBe(DiagnosisErrors.UnreadableAnswerCode);
-    }
-
-    [Fact]
-    public void GivenLongCause_WhenToDiagnosis_ThenCutToLimit()
-    {
         // Act
-        var result = Reply("Diagnosed", new string('x', 3000)).ToDiagnosis();
+        var result = reply.ToDiagnosis();
 
         // Assert
         result.AsT0.Cause.Length.ShouldBe(2000);
@@ -86,10 +117,10 @@ public sealed class DiagnosisMappingExtensionsTests
 
     #region Arrange
 
-    private static ModelReplyDto Reply(string outcome, string cause) =>
-        new(JsonSerializer.Serialize(new Answer(outcome, cause), JsonSerializerOptions.Web));
+    private static ModelReplyDto CreateReplyWithJsonAnswer(string? outcome, string? cause)
+        => new(JsonSerializer.Serialize(new Answer(outcome, cause), JsonSerializerOptions.Web));
 
-    private sealed record Answer(string Outcome, string Cause);
+    private sealed record Answer(string? Outcome, string? Cause);
 
     #endregion
 }

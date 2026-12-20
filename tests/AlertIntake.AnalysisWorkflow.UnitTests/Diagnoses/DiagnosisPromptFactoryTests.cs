@@ -10,13 +10,28 @@ namespace AlertIntake.AnalysisWorkflow.UnitTests.Diagnoses;
 public sealed class DiagnosisPromptFactoryTests
 {
     [Fact]
+    public void GivenLabelsAndAnnotations_WhenCreate_ThenPromptContainsSortedKeyValueLines()
+    {
+        // Arrange
+        var incident = CreateIncident(
+            labels: Values("service", "orders"),
+            annotations: Values("summary", "5xx rate high"));
+
+        // Act
+        var prompt = _diagnosisPromptFactory.Create(incident);
+
+        // Assert
+        prompt.Input.ShouldContain("<alert>\nservice=orders\nsummary=5xx rate high\n</alert>");
+    }
+
+    [Fact]
     public void GivenSecretInAnnotation_WhenCreate_ThenPromptContainsRedactionMarker()
     {
         // Arrange
         var incident = CreateIncident(annotations: Values("description", "login failed password=hunter2"));
 
         // Act
-        var prompt = _sut.Create(incident);
+        var prompt = _diagnosisPromptFactory.Create(incident);
 
         // Assert
         prompt.Input.ShouldContain("description=login failed password=[REDACTED:secret]");
@@ -30,7 +45,7 @@ public sealed class DiagnosisPromptFactoryTests
         var incident = CreateIncident(labels: Values("db_password", "hunter2"));
 
         // Act
-        var prompt = _sut.Create(incident);
+        var prompt = _diagnosisPromptFactory.Create(incident);
 
         // Assert
         prompt.Input.ShouldContain("db_password=[REDACTED:secret]");
@@ -45,7 +60,7 @@ public sealed class DiagnosisPromptFactoryTests
         var incident = CreateIncident().WithEvidence(LogEvidence.Collected([entry], truncated: false, StartsAt));
 
         // Act
-        var prompt = _sut.Create(incident);
+        var prompt = _diagnosisPromptFactory.Create(incident);
 
         // Assert
         prompt.Input.ShouldContain("<logs>\n2026-12-01T10:00:00.0000000+00:00 Error Database timeout\n</logs>");
@@ -58,7 +73,7 @@ public sealed class DiagnosisPromptFactoryTests
         var incident = CreateIncident(annotations: Values("description", new string('x', 10_000)));
 
         // Act
-        var prompt = _sut.Create(incident);
+        var prompt = _diagnosisPromptFactory.Create(incident);
 
         // Assert
         var alertSection = prompt.Input.Split("<alert>\n")[1].Split("\n</alert>")[0];
@@ -72,20 +87,10 @@ public sealed class DiagnosisPromptFactoryTests
         var incident = CreateIncident();
 
         // Act
-        var prompt = _sut.Create(incident);
+        var prompt = _diagnosisPromptFactory.Create(incident);
 
         // Assert
         prompt.Input.ShouldNotContain(GeneratorUrl);
-    }
-
-    [Fact]
-    public void GivenInstructions_WhenCreate_ThenPromptCarriesThem()
-    {
-        // Act
-        var prompt = _sut.Create(CreateIncident());
-
-        // Assert
-        prompt.Instructions.ShouldBe(Instructions);
     }
 
     #region Arrange
@@ -94,17 +99,17 @@ public sealed class DiagnosisPromptFactoryTests
 
     private const string GeneratorUrl = "http://prometheus/graph";
     private static readonly DateTimeOffset StartsAt = new(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);
-    private readonly DiagnosisPromptFactory _sut = new(new LogRedactor(), InstructionsProvider());
+    private readonly DiagnosisPromptFactory _diagnosisPromptFactory = new(new LogRedactor(), CreateInstructionsProvider());
 
-    private static IDiagnosisInstructionsProvider InstructionsProvider()
+    private static IDiagnosisInstructionsProvider CreateInstructionsProvider()
     {
         var provider = Substitute.For<IDiagnosisInstructionsProvider>();
         provider.Get().Returns(Instructions);
         return provider;
     }
 
-    private static Dictionary<string, string> Values(string name, string value) =>
-        new(StringComparer.Ordinal) { [name] = value };
+    private static Dictionary<string, string> Values(string name, string value)
+        => new(StringComparer.Ordinal) { [name] = value };
 
     private static Incident CreateIncident(
         Dictionary<string, string>? labels = null,

@@ -19,10 +19,20 @@ public sealed class LogRedactorTests
     public void GivenSensitiveValue_WhenRedact_ThenReplacedWithTypedMarker(string message, string expected)
     {
         // Act
-        var result = _sut.Redact([Entry(message)]);
+        var result = _logRedactor.Redact([CreateLogEntry(message)]);
 
         // Assert
-        result.ShouldBe([Entry(expected)]);
+        result.ShouldBe([CreateLogEntry(expected)]);
+    }
+
+    [Fact]
+    public void GivenUrlWithCredentials_WhenRedactText_ThenPasswordReplaced()
+    {
+        // Act
+        var result = _logRedactor.RedactText("cannot reach postgres://app:hunter2@db.internal/orders");
+
+        // Assert
+        result.ShouldBe("cannot reach postgres://app:[REDACTED:secret]@db.internal/orders");
     }
 
     [Theory]
@@ -31,28 +41,18 @@ public sealed class LogRedactorTests
     public void GivenPlainMessage_WhenRedact_ThenUnchanged(string message)
     {
         // Act
-        var result = _sut.Redact([Entry(message)]);
+        var result = _logRedactor.Redact([CreateLogEntry(message)]);
 
         // Assert
-        result.ShouldBe([Entry(message)]);
-    }
-
-    [Fact]
-    public void GivenUrlWithCredentials_WhenRedactText_ThenPasswordReplaced()
-    {
-        // Act
-        var result = _sut.RedactText("cannot reach postgres://app:hunter2@db.internal/orders");
-
-        // Assert
-        result.ShouldBe("cannot reach postgres://app:[REDACTED:secret]@db.internal/orders");
+        result.ShouldBe([CreateLogEntry(message)]);
     }
 
     #region Arrange
 
-    private readonly LogRedactor _sut = new();
+    private readonly LogRedactor _logRedactor = new();
 
-    private static LogEntryDto Entry(string message) =>
-        new(new DateTimeOffset(2026, 12, 12, 10, 0, 0, TimeSpan.Zero), "Error", message);
+    private static LogEntryDto CreateLogEntry(string message)
+        => new(new DateTimeOffset(2026, 12, 12, 10, 0, 0, TimeSpan.Zero), "Error", message);
 
     #endregion
 }

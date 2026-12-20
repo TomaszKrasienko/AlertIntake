@@ -48,3 +48,24 @@ Do not add `//` comments that explain what code does or why; names and tests car
 
 **Why:** Explaining comments add noise and drift away from the code.
 **How to apply:** In `src/` and `tests/`, including `PLAN.md` snippets being turned into code. The `// Arrange`, `// Act` and `// Assert` section markers in tests stay (see `testing.md`). If code needs explaining, rename or extract instead.
+
+## No abbreviations in names
+
+Do not abbreviate names (no `_sut`); name fields and variables after their role, e.g. `_diagnosisOptionsValidator`.
+
+**Why:** Abbreviations hide what the object is.
+**How to apply:** Applies to src and tests, including the system under test in test classes.
+
+## Break the line before `=>`
+
+Put `=>` of every expression-bodied member (method, property, operator) on its own indented line, e.g. `public string Get()` followed by `    => _instructions.Value;`. A lambda that does not fit on the declaration line is broken the same way (`new(()` then `    => File.ReadAllText(path)`); short inline lambdas such as `x => x.Name` stay on one line.
+
+**Why:** The declaration stays readable and the body is visibly one expression.
+**How to apply:** Applies to all new and changed code, in `src/` and `tests/`. A `=>` at the end of a line is moved to the start of the next one.
+
+## No magic strings
+
+Extract string literals (e.g. user-facing messages) to `const string` fields at the top of the class.
+
+**Why:** Inline literals are hard to find and reuse.
+**How to apply:** `private const string NotDiagnosedMessage = "...";` at the top of the class, not inline in a method.

@@ -11,7 +11,7 @@ public sealed class ModelOptionsValidatorTests
     public void GivenValidOptions_WhenValidate_ThenNoErrors()
     {
         // Act
-        var result = _sut.TestValidate(Valid);
+        var result = _modelOptionsValidator.TestValidate(ValidOptions);
 
         // Assert
         result.ShouldNotHaveAnyValidationErrors();
@@ -24,7 +24,7 @@ public sealed class ModelOptionsValidatorTests
     public void GivenInvalidBaseUrl_WhenValidate_ThenBaseUrlError(string baseUrl)
     {
         // Act
-        var result = _sut.TestValidate(Valid with { BaseUrl = baseUrl });
+        var result = _modelOptionsValidator.TestValidate(ValidOptions with { BaseUrl = baseUrl });
 
         // Assert
         result.ShouldHaveValidationErrorFor(options => options.BaseUrl).WithErrorCode(ModelErrors.BaseUrlInvalidCode);
@@ -34,7 +34,7 @@ public sealed class ModelOptionsValidatorTests
     public void GivenNoName_WhenValidate_ThenNameError()
     {
         // Act
-        var result = _sut.TestValidate(Valid with { Name = string.Empty });
+        var result = _modelOptionsValidator.TestValidate(ValidOptions with { Name = string.Empty });
 
         // Assert
         result.ShouldHaveValidationErrorFor(options => options.Name).WithErrorCode(ModelErrors.NameRequiredCode);
@@ -42,8 +42,8 @@ public sealed class ModelOptionsValidatorTests
 
     #region Arrange
 
-    private static readonly ModelOptions Valid = new() { BaseUrl = "https://provider.test/v1/", Name = "model" };
-    private readonly ModelOptionsValidator _sut = new();
+    private static readonly ModelOptions ValidOptions = new() { BaseUrl = "https://provider.test/v1/", Name = "model" };
+    private readonly ModelOptionsValidator _modelOptionsValidator = new();
 
     #endregion
 }

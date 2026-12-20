@@ -17,7 +17,7 @@ public sealed class DiagnosisProcessingTests(AlertIntakeApiFactory factory)
 
         // Assert
         incident.Status.ShouldBe(IncidentStatus.Diagnosed);
-        incident.Diagnosis.ShouldBe(AlertIntakeApiFactory.Cause);
+        incident.Diagnosis.ShouldBe(AlertIntakeApiFactory.DiagnosisCause);
     }
 
     [Fact]

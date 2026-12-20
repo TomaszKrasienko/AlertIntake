@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using AlertIntake.Api.Incidents.DTOs;
 using AlertIntake.Application.Incidents;
+using AlertIntake.Application.Incidents.Enums;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
@@ -37,7 +38,7 @@ public sealed class AlertQueryEndpointTests(AlertIntakeApiFactory factory)
         // Assert
         alert.Id.ShouldBe(incident.Id);
         alert.Fingerprint.ShouldBe(incident.Fingerprint);
-        alert.Status.ShouldBe("Diagnosed");
+        alert.Status.ShouldBe(nameof(IncidentStatus.Diagnosed));
         alert.Labels.ShouldBe(incident.Labels);
         alert.Annotations.ShouldBe(incident.Annotations);
         alert.StartsAt.ShouldBe(incident.StartsAt);
@@ -55,10 +56,10 @@ public sealed class AlertQueryEndpointTests(AlertIntakeApiFactory factory)
         var alert = await GetProcessedAsync(incident.Id);
 
         // Assert
-        alert.Status.ShouldBe("Diagnosed");
+        alert.Status.ShouldBe(nameof(IncidentStatus.Diagnosed));
         alert.NeedsHumanReason.ShouldBeNull();
         var evidence = alert.Evidence.ShouldNotBeNull();
-        evidence.Status.ShouldBe("Collected");
+        evidence.Status.ShouldBe(nameof(EvidenceStatus.Collected));
         evidence.Truncated.ShouldBeFalse();
         evidence.Entries.ShouldHaveSingleItem().Message.ShouldBe(AlertIntakeApiFactory.LogMessage);
     }
@@ -73,7 +74,7 @@ public sealed class AlertQueryEndpointTests(AlertIntakeApiFactory factory)
         var alert = await GetProcessedAsync(incident.Id);
 
         // Assert
-        alert.Diagnosis.ShouldBe(AlertIntakeApiFactory.Cause);
+        alert.Diagnosis.ShouldBe(AlertIntakeApiFactory.DiagnosisCause);
     }
 
     [Fact]
@@ -89,7 +90,7 @@ public sealed class AlertQueryEndpointTests(AlertIntakeApiFactory factory)
         var alert = await GetProcessedAsync(incident.Id);
 
         // Assert
-        alert.Status.ShouldBe("NeedsHuman");
+        alert.Status.ShouldBe(nameof(IncidentStatus.NeedsHuman));
         alert.NeedsHumanReason.ShouldBe(AlertIntakeApiFactory.UnavailableMessage);
         alert.Evidence.ShouldBeNull();
     }
@@ -117,7 +118,6 @@ public sealed class AlertQueryEndpointTests(AlertIntakeApiFactory factory)
         return repository.FindOpenByFingerprint(fingerprint).ShouldNotBeNull();
     }
 
-    // the analysis runs in the background: ask until it has left its mark
     private async Task<IncidentDetailsResponseDto> GetProcessedAsync(Guid id)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -125,7 +125,7 @@ public sealed class AlertQueryEndpointTests(AlertIntakeApiFactory factory)
         {
             var alert = (await _client.GetFromJsonAsync<IncidentDetailsResponseDto>($"/alerts/{id}", timeout.Token)
                 .ConfigureAwait(false)).ShouldNotBeNull();
-            if (!string.Equals(alert.Status, "Open", StringComparison.Ordinal))
+            if (!string.Equals(alert.Status, nameof(IncidentStatus.Open), StringComparison.Ordinal))
             {
                 return alert;
             }

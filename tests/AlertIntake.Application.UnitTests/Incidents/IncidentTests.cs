@@ -128,8 +128,8 @@ public sealed class IncidentTests
     private static readonly IReadOnlyDictionary<string, string> Labels = new Dictionary<string, string>(StringComparer.Ordinal) { ["alertname"] = "High5xx" };
     private static readonly IReadOnlyDictionary<string, string> Annotations = new Dictionary<string, string>(StringComparer.Ordinal) { ["summary"] = "5xx rate high" };
 
-    private static Incident CreateIncident(string fingerprint = Fingerprint) =>
-        Incident.Create(fingerprint, Labels, Annotations, StartsAt, GeneratorUrl, CreatedAt);
+    private static Incident CreateIncident()
+        => Incident.Create(Fingerprint, Labels, Annotations, StartsAt, GeneratorUrl, CreatedAt);
 
     #endregion
 }

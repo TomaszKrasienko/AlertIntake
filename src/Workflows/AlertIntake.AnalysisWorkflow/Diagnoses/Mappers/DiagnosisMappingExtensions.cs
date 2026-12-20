@@ -9,6 +9,7 @@ namespace AlertIntake.AnalysisWorkflow.Diagnoses.Mappers;
 public static class DiagnosisMappingExtensions
 {
     private const int MaxCauseLength = 2000;
+    private const string UnreadableAnswerMessage = "The model answer was unreadable.";
 
     /// <summary>Strict: the model answer is untrusted and may only set the cause text and a known outcome.</summary>
     public static OneOf<DiagnosisDto, ErrorDto> ToDiagnosis(this ModelReplyDto reply)

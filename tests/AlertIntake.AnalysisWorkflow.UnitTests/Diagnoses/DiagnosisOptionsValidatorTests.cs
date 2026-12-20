@@ -1,16 +1,20 @@
 using AlertIntake.AnalysisWorkflow.Diagnoses;
+using AlertIntake.AnalysisWorkflow.Diagnoses.Mappers;
 using AlertIntake.AnalysisWorkflow.Diagnoses.Validators;
 using FluentValidation.TestHelper;
 
 namespace AlertIntake.AnalysisWorkflow.UnitTests.Diagnoses;
 
-public sealed class DiagnosisOptionsValidatorTests
+public sealed class DiagnosisOptionsValidatorTests : IDisposable
 {
     [Fact]
-    public void GivenShippedFile_WhenValidate_ThenNoErrors()
+    public void GivenExistingInstructionsFile_WhenValidate_ThenNoErrors()
     {
+        // Arrange
+        File.WriteAllText(_diagnosisOptions.ToInstructionsFullPath(), "model instructions");
+
         // Act
-        var result = _sut.TestValidate(new DiagnosisOptions { InstructionsPath = "Diagnoses/Prompts/diagnosis.md" });
+        var result = _diagnosisOptionsValidator.TestValidate(_diagnosisOptions);
 
         // Assert
         result.ShouldNotHaveAnyValidationErrors();
@@ -20,7 +24,7 @@ public sealed class DiagnosisOptionsValidatorTests
     public void GivenNoPath_WhenValidate_ThenPathRequiredError()
     {
         // Act
-        var result = _sut.TestValidate(new DiagnosisOptions { InstructionsPath = string.Empty });
+        var result = _diagnosisOptionsValidator.TestValidate(new DiagnosisOptions { InstructionsPath = string.Empty });
 
         // Assert
         result.ShouldHaveValidationErrorFor(options => options.InstructionsPath)
@@ -31,7 +35,7 @@ public sealed class DiagnosisOptionsValidatorTests
     public void GivenMissingFile_WhenValidate_ThenFileMissingError()
     {
         // Act
-        var result = _sut.TestValidate(new DiagnosisOptions { InstructionsPath = "no-such-file.md" });
+        var result = _diagnosisOptionsValidator.TestValidate(_diagnosisOptions);
 
         // Assert
         result.ShouldHaveValidationErrorFor(options => options.InstructionsPath)
@@ -40,7 +44,13 @@ public sealed class DiagnosisOptionsValidatorTests
 
     #region Arrange
 
-    private readonly DiagnosisOptionsValidator _sut = new();
+    private const string InstructionsPath = "diagnosis-options-validator-tests.md";
+
+    private readonly DiagnosisOptions _diagnosisOptions = new() { InstructionsPath = InstructionsPath };
+    private readonly DiagnosisOptionsValidator _diagnosisOptionsValidator = new();
+
+    public void Dispose()
+        => File.Delete(_diagnosisOptions.ToInstructionsFullPath());
 
     #endregion
 }

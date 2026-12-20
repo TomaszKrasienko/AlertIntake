@@ -10,6 +10,7 @@ using AlertIntake.AnalysisWorkflow.Diagnoses.Validators;
 using AlertIntake.AnalysisWorkflow.Models.OpenAiCompatible;
 using AlertIntake.AnalysisWorkflow.Models.OpenAiCompatible.Validators;
 using AlertIntake.Application.Common;
+using AlertIntake.Infrastructure.Common;
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,14 +21,12 @@ namespace AlertIntake.AnalysisWorkflow;
 public static class DependencyInjection
 {
     private const long MaxModelResponseBytes = 1024 * 1024;
+    private const string BearerScheme = "Bearer";
 
     public static IServiceCollection AddAnalysisWorkflow(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddLanguageModel(configuration);
-        services.AddSingleton<IValidator<DiagnosisOptions>, DiagnosisOptionsValidator>();
-        services.AddOptions<DiagnosisOptions>()
-            .Bind(configuration.GetSection(DiagnosisOptions.SectionName))
-            .ValidateWithFluentValidation();
+        services.ValidateAndConfigure<DiagnosisOptions, DiagnosisOptionsValidator>(configuration, DiagnosisOptions.SectionName);
         services.AddSingleton<IDiagnosisInstructionsProvider, DiagnosisInstructionsProvider>();
         services.AddSingleton<DiagnosisPromptFactory>();
         services.AddTransient<IDiagnosisService, DiagnosisService>();
@@ -41,10 +40,7 @@ public static class DependencyInjection
 
     private static void AddLanguageModel(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddSingleton<IValidator<ModelOptions>, ModelOptionsValidator>();
-        services.AddOptions<ModelOptions>()
-            .Bind(configuration.GetSection(ModelOptions.SectionName))
-            .ValidateWithFluentValidation();
+        services.ValidateAndConfigure<ModelOptions, ModelOptionsValidator>(configuration, ModelOptions.SectionName);
         services.AddHttpClient<ILanguageModel, OpenAiCompatibleModel>((provider, client) =>
         {
             var model = provider.GetRequiredService<IOptions<ModelOptions>>().Value;
@@ -53,7 +49,7 @@ public static class DependencyInjection
             client.MaxResponseContentBufferSize = MaxModelResponseBytes;
             if (!string.IsNullOrWhiteSpace(model.ApiKey))
             {
-                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", model.ApiKey);
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(BearerScheme, model.ApiKey);
             }
         });
     }

@@ -18,6 +18,11 @@ namespace AlertIntake.AnalysisWorkflow.Models.OpenAiCompatible;
 /// </summary>
 public sealed class OpenAiCompatibleModel(HttpClient httpClient, IOptions<ModelOptions> options) : ILanguageModel
 {
+    private const string HttpStatusMessagePrefix = "Model provider returned HTTP ";
+    private const string RequestFailedMessage = "Model provider request failed.";
+    private const string UnreadableResponseMessage = "Model provider returned an unreadable response.";
+    private const string TimeoutMessage = "Model provider did not respond in time.";
+
     public async Task<OneOf<ModelReplyDto, ErrorDto>> CompleteAsync(ModelPromptDto prompt, CancellationToken cancellationToken)
     {
         try
@@ -27,7 +32,7 @@ public sealed class OpenAiCompatibleModel(HttpClient httpClient, IOptions<ModelO
                 .ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
-                return Unavailable($"Model provider returned HTTP {((int)response.StatusCode).ToString(CultureInfo.InvariantCulture)}.");
+                return Unavailable($"{HttpStatusMessagePrefix}{((int)response.StatusCode).ToString(CultureInfo.InvariantCulture)}.");
             }
 
             var completion = await response.Content.ReadFromJsonAsync<ChatCompletionResponseDto>(cancellationToken).ConfigureAwait(false);
@@ -35,18 +40,18 @@ public sealed class OpenAiCompatibleModel(HttpClient httpClient, IOptions<ModelO
         }
         catch (HttpRequestException)
         {
-            return Unavailable("Model provider request failed.");
+            return Unavailable(RequestFailedMessage);
         }
         catch (JsonException)
         {
-            return Unavailable("Model provider returned an unreadable response.");
+            return Unavailable(UnreadableResponseMessage);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return Unavailable("Model provider did not respond in time.");
+            return Unavailable(TimeoutMessage);
         }
     }
 
-    private static ErrorDto Unavailable(string message) =>
-        new(DiagnosisErrors.ModelUnavailableCode, message, new Dictionary<string, string[]>(StringComparer.Ordinal));
+    private static ErrorDto Unavailable(string message)
+        => new(DiagnosisErrors.ModelUnavailableCode, message, new Dictionary<string, string[]>(StringComparer.Ordinal));
 }

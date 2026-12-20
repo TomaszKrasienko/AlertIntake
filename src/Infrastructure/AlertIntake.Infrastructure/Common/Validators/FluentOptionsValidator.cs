@@ -1,7 +1,7 @@
 using FluentValidation;
 using Microsoft.Extensions.Options;
 
-namespace AlertIntake.Application.Common.Validators;
+namespace AlertIntake.Infrastructure.Common.Validators;
 
 /// <summary>Checks options with their FluentValidation validator.</summary>
 public sealed class FluentOptionsValidator<TOptions>(IValidator<TOptions> validator) : IValidateOptions<TOptions>
