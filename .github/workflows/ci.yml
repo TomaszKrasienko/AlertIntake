@@ -52,6 +52,7 @@ jobs:
           retention-days: 1
 
   unit-tests:
+    name: Execute unit-tests for ${{ matrix.project }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -79,7 +80,8 @@ jobs:
           name: build
       - name: Execute unit-tests for ${{ matrix.project }}
         run: >
-          dotnet test tests/${{ matrix.project }} -c Release --no-build
+          dotnet test tests/${{ matrix.project }}/${{ matrix.project }}.csproj -c Release --no-build
+          --logger "console;verbosity=normal"
           --logger "trx;LogFileName=${{ matrix.project }}.trx"
           --results-directory ${{ github.workspace }}/TestResults/${{ matrix.project }}
           --blame-hang-timeout 5m
@@ -94,11 +96,12 @@ jobs:
         uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: success() || failure()
         with:
-          name: ${{ matrix.project }}
+          name: Test report for ${{ matrix.project }}
           path: TestResults/${{ matrix.project }}/*.trx
           reporter: dotnet-trx
 
   mutation-tests:
+    name: Execute mutation-tests for ${{ matrix.project }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
