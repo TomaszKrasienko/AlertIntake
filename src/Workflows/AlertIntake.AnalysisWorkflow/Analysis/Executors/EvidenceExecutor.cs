@@ -6,8 +6,10 @@ namespace AlertIntake.AnalysisWorkflow.Analysis.Executors;
 
 /// <summary>First workflow step: saves the logs related to the incident as evidence.</summary>
 public sealed class EvidenceExecutor(IEvidenceCollector evidenceCollector, ILogger<EvidenceExecutor> logger)
-    : Executor<Guid, Guid>("evidence")
+    : Executor<Guid, Guid>(ExecutorId)
 {
+    private const string ExecutorId = "evidence";
+
     public override async ValueTask<Guid> HandleAsync(
         Guid message,
         IWorkflowContext context,

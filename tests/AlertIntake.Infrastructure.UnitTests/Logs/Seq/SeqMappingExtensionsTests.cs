@@ -12,8 +12,11 @@ public sealed class SeqMappingExtensionsTests
     [Fact]
     public void GivenQuery_WhenToSeqFilter_ThenFiltersByServiceEnvironmentAndLevels()
     {
+        // Arrange
+        var query = CreateLogQuery(service: "orders", environment: "staging");
+
         // Act
-        var filter = _query.ToSeqFilter(new SeqOptions());
+        var filter = query.ToSeqFilter(new SeqOptions { BaseUrl = SeqBaseUrl });
 
         // Assert
         filter.ShouldBe("service = 'orders' and environment = 'staging' and @Level in ['Warning', 'Error', 'Fatal', 'Critical']");
@@ -23,10 +26,10 @@ public sealed class SeqMappingExtensionsTests
     public void GivenNoEnvironment_WhenToSeqFilter_ThenFilterHasNoEnvironment()
     {
         // Arrange
-        var query = _query with { Environment = null };
+        var query = CreateLogQuery(service: "orders", environment: null);
 
         // Act
-        var filter = query.ToSeqFilter(new SeqOptions());
+        var filter = query.ToSeqFilter(new SeqOptions { BaseUrl = SeqBaseUrl });
 
         // Assert
         filter.ShouldBe("service = 'orders' and @Level in ['Warning', 'Error', 'Fatal', 'Critical']");
@@ -36,10 +39,11 @@ public sealed class SeqMappingExtensionsTests
     public void GivenConfiguredServiceProperty_WhenToSeqFilter_ThenFilterUsesIt()
     {
         // Arrange
-        var options = new SeqOptions { ServiceProperty = "@Resource.service.name" };
+        var options = new SeqOptions { BaseUrl = SeqBaseUrl, ServiceProperty = "@Resource.service.name" };
+        var query = CreateLogQuery(service: "orders", environment: "staging");
 
         // Act
-        var filter = _query.ToSeqFilter(options);
+        var filter = query.ToSeqFilter(options);
 
         // Assert
         filter.ShouldStartWith("@Resource.service.name = 'orders' and ");
@@ -49,37 +53,36 @@ public sealed class SeqMappingExtensionsTests
     public void GivenEventWithException_WhenToLogEntry_ThenMessageContainsException()
     {
         // Arrange
-        var seqEvent = new SeqEventDto(_at, "Error", "Order 42 failed", "System.TimeoutException: db");
+        var seqEvent = new SeqEventDto(_eventTime, "Error", "Order 42 failed", "System.TimeoutException: db");
 
         // Act
         var entry = seqEvent.ToLogEntry();
 
         // Assert
-        entry.ShouldBe(new LogEntryDto(_at, "Error", "Order 42 failed\nSystem.TimeoutException: db"));
+        entry.ShouldBe(new LogEntryDto(_eventTime, "Error", "Order 42 failed\nSystem.TimeoutException: db"));
     }
 
     [Fact]
     public void GivenEventWithoutOptionalFields_WhenToLogEntry_ThenUsesSafeDefaults()
     {
         // Arrange
-        var seqEvent = new SeqEventDto(_at, Level: null, RenderedMessage: null, Exception: null);
+        var seqEvent = new SeqEventDto(_eventTime, Level: null, RenderedMessage: null, Exception: null);
 
         // Act
         var entry = seqEvent.ToLogEntry();
 
         // Assert
-        entry.ShouldBe(new LogEntryDto(_at, "Information", string.Empty));
+        entry.ShouldBe(new LogEntryDto(_eventTime, "Information", string.Empty));
     }
 
     #region Arrange
 
-    private readonly DateTimeOffset _at = new(2026, 12, 12, 10, 0, 0, TimeSpan.Zero);
-    private readonly LogQueryDto _query;
+    private const string SeqBaseUrl = "http://seq.test/";
 
-    public SeqMappingExtensionsTests()
-    {
-        _query = new LogQueryDto("orders", "staging", _at.AddMinutes(-15), _at.AddMinutes(5), LogSeverity.Warning, 201);
-    }
+    private readonly DateTimeOffset _eventTime = new(2026, 12, 12, 10, 0, 0, TimeSpan.Zero);
+
+    private LogQueryDto CreateLogQuery(string service, string? environment)
+        => new(service, environment, _eventTime.AddMinutes(-15), _eventTime.AddMinutes(5), LogSeverity.Warning, 201);
 
     #endregion
 }

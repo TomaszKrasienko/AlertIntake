@@ -19,7 +19,7 @@ public sealed class IncidentQueryService(IIncidentRepository repository) : IInci
         var incident = repository.GetById(id);
         if (incident is null)
         {
-            return new ErrorDto(IncidentErrors.NotFoundCode, "Alert was not found.",
+            return new ErrorDto(IncidentErrors.NotFoundCode, IncidentErrors.NotFoundMessage,
                 new Dictionary<string, string[]>(StringComparer.Ordinal));
         }
 

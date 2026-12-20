@@ -8,25 +8,34 @@ public sealed partial class LogRedactor
 {
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant;
     private const int TimeoutMilliseconds = 100;
+    private const string JwtReplacement = "[REDACTED:jwt]";
+    private const string BearerTokenReplacement = "${scheme}[REDACTED:token]";
+    private const string UrlPasswordReplacement = "${prefix}[REDACTED:secret]@";
+    private const string SecretKeyValueReplacement = "${key}[REDACTED:secret]";
+    private const string EmailReplacement = "[REDACTED:email]";
+    private const string CardNumberReplacement = "[REDACTED:card]";
+    private const string IpV4AddressReplacement = "[REDACTED:ip]";
+    private const string TimeoutReplacement = "[REDACTED:timeout]";
 
     public IReadOnlyList<LogEntryDto> Redact(IReadOnlyList<LogEntryDto> entries) =>
-        entries.Select(entry => entry with { Message = Redact(entry.Message) }).ToArray();
+        entries.Select(entry => entry with { Message = RedactText(entry.Message) }).ToArray();
 
-    private static string Redact(string message)
+    public string RedactText(string message)
     {
         try
         {
-            var result = Jwt().Replace(message, "[REDACTED:jwt]");
-            result = BearerToken().Replace(result, "${scheme}[REDACTED:token]");
-            result = SecretKeyValue().Replace(result, "${key}[REDACTED:secret]");
-            result = Email().Replace(result, "[REDACTED:email]");
-            result = CardNumber().Replace(result, "[REDACTED:card]");
-            return IpV4Address().Replace(result, "[REDACTED:ip]");
+            var result = Jwt().Replace(message, JwtReplacement);
+            result = BearerToken().Replace(result, BearerTokenReplacement);
+            result = UrlPassword().Replace(result, UrlPasswordReplacement);
+            result = SecretKeyValue().Replace(result, SecretKeyValueReplacement);
+            result = Email().Replace(result, EmailReplacement);
+            result = CardNumber().Replace(result, CardNumberReplacement);
+            return IpV4Address().Replace(result, IpV4AddressReplacement);
         }
         catch (RegexMatchTimeoutException)
         {
             // fail closed: an unchecked message never leaves the use case
-            return "[REDACTED:timeout]";
+            return TimeoutReplacement;
         }
     }
 
@@ -35,6 +44,9 @@ public sealed partial class LogRedactor
 
     [GeneratedRegex(@"(?<scheme>\bBearer\s+)[\w.~+/=-]+", Options, TimeoutMilliseconds)]
     private static partial Regex BearerToken();
+
+    [GeneratedRegex(@"(?<prefix>\b[a-z][a-z0-9+.-]*://[^/\s:@]*:)[^/\s@]+@", Options, TimeoutMilliseconds)]
+    private static partial Regex UrlPassword();
 
     [GeneratedRegex("""(?<key>(password|passwd|pwd|secret|api[_-]?key|access[_-]?key|token)"?\s*[=:]\s*"?)[^\s"';,&]+""", Options, TimeoutMilliseconds)]
     private static partial Regex SecretKeyValue();

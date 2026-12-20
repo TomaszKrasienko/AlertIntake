@@ -2,6 +2,7 @@ using AlertIntake.Application.Alerts;
 using AlertIntake.Application.Alerts.DTOs.Validators;
 using AlertIntake.Application.Alerts.Services;
 using AlertIntake.Application.Alerts.Services.Implementations;
+using AlertIntake.Application.Common;
 using AlertIntake.Application.Incidents;
 using AlertIntake.Application.Incidents.Services;
 using AlertIntake.Application.Incidents.Services.Implementations;
@@ -24,7 +25,6 @@ public static class DependencyInjection
         services.AddSingleton<IIncidentQueue, InMemoryIncidentQueue>();
         services.AddSingleton<IAlertIntakeService, AlertIntakeService>();
         services.AddSingleton<IIncidentQueryService, IncidentQueryService>();
-        services.AddOptions<LogOptions>();
         services.AddSingleton<LogRedactor>();
         services.AddSingleton<LogTrimmer>();
         services.AddTransient<ILogRetrievalService, LogRetrievalService>();

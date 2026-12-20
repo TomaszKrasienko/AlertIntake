@@ -7,7 +7,15 @@ namespace AlertIntake.Ui.Alerts.Mappers;
 
 public static class AlertsMappingExtensions
 {
+    private const string OpenStatus = "Open";
     private const string NeedsHumanStatus = "NeedsHuman";
+    private const string CollectedStatus = "Collected";
+    private const string NoLogsFoundStatus = "NoLogsFound";
+    private const string AlertNameLabel = "alertname";
+    private const string ServiceLabel = "service";
+    private const string MissingValue = "-";
+    private const string NotDiagnosedYetMessage = "Not diagnosed yet. Select the alert again in a moment.";
+    private const string NoDiagnosisMessage = "No diagnosis.";
 
     public static AlertListStateDto ToListState(this OneOf<IReadOnlyList<AlertDto>, ErrorDto> outcome)
     {
@@ -23,8 +31,8 @@ public static class AlertsMappingExtensions
     public static AlertRowDto ToRow(this AlertDto alert) =>
         new(
             alert.Id,
-            alert.LabelOrDash("alertname"),
-            alert.LabelOrDash("service"),
+            alert.LabelOrDash(AlertNameLabel),
+            alert.LabelOrDash(ServiceLabel),
             alert.Status,
             alert.StartsAt,
             alert.CreatedAt);
@@ -47,14 +55,26 @@ public static class AlertsMappingExtensions
 
         var state = evidence.Status switch
         {
-            "Collected" => EvidenceViewState.Collected,
-            "NoLogsFound" => EvidenceViewState.NoLogsFound,
+            CollectedStatus => EvidenceViewState.Collected,
+            NoLogsFoundStatus => EvidenceViewState.NoLogsFound,
             _ => EvidenceViewState.NotCollectable
         };
 
         return new EvidenceViewDto(state, evidence.Reason, evidence.Entries, evidence.Truncated);
     }
 
+    public static string ToDiagnosisText(this AlertDetailsDto alert)
+    {
+        if (alert.Diagnosis is not null)
+        {
+            return alert.Diagnosis;
+        }
+
+        return string.Equals(alert.Status, OpenStatus, StringComparison.Ordinal)
+            ? NotDiagnosedYetMessage
+            : NoDiagnosisMessage;
+    }
+
     private static string LabelOrDash(this AlertDto alert, string label) =>
-        alert.Labels.TryGetValue(label, out var value) ? value : "-";
+        alert.Labels.TryGetValue(label, out var value) ? value : MissingValue;
 }

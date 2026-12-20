@@ -5,6 +5,8 @@ namespace AlertIntake.Application.Incidents;
 /// <summary>Logs collected for an incident, or the reason why there are none.</summary>
 public sealed class LogEvidence
 {
+    private const string CollectedWithoutEntriesMessage = "Collected evidence needs at least one entry.";
+
     public EvidenceStatus Status { get; }
     public IReadOnlyList<EvidenceEntry> Entries { get; }
     public bool Truncated { get; }
@@ -29,7 +31,7 @@ public sealed class LogEvidence
     {
         if (entries.Count == 0)
         {
-            throw new ArgumentException("Collected evidence needs at least one entry.", nameof(entries));
+            throw new ArgumentException(CollectedWithoutEntriesMessage, nameof(entries));
         }
 
         return new LogEvidence(EvidenceStatus.Collected, entries, truncated, reason: null, collectedAt);

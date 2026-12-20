@@ -11,4 +11,5 @@ public sealed record AlertDetailsDto(
     string? GeneratorUrl,
     DateTimeOffset CreatedAt,
     string? NeedsHumanReason,
-    LogEvidenceDto? Evidence);
+    LogEvidenceDto? Evidence,
+    string? Diagnosis);

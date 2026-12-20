@@ -1,0 +1,158 @@
+{
+  "feature": "pr-6-review",
+  "plan": "PLAN.md",
+  "updatedAt": "2026-12-20T10:49:26Z",
+  "steps": [
+    {
+      "number": 1,
+      "title": "`ValidateAndConfigure` extension and options registrations",
+      "status": "done",
+      "startedAt": "2026-12-19T18:16:15Z",
+      "completedAt": "2026-12-19T18:16:40Z",
+      "files": {
+        "created": [
+          "src/Infrastructure/AlertIntake.Infrastructure/Common/ServiceCollectionOptionsExtensions.cs"
+        ],
+        "modified": [
+          "src/Core/AlertIntake.Application/DependencyInjection.cs",
+          "src/Infrastructure/AlertIntake.Infrastructure/DependencyInjection.cs",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/DependencyInjection.cs",
+          "src/Api/AlertIntake.Api/Program.cs",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/AlertIntake.AnalysisWorkflow.csproj"
+        ],
+        "deleted": [
+          "src/Core/AlertIntake.Application/Common/OptionsBuilderExtensions.cs",
+          "tests/AlertIntake.Application.UnitTests/Common/FluentOptionsValidatorTests.cs"
+        ],
+        "moved": [
+          "Application/Common/Validators/FluentOptionsValidator.cs -> Infrastructure/Common/Validators/FluentOptionsValidator.cs"
+        ]
+      },
+      "verification": {
+        "red": "n/a: step has no unit tests (DI registration only)",
+        "green": "dotnet build AlertIntake.slnx: 0 warnings, 0 errors",
+        "solution": "dotnet test AlertIntake.slnx: 177 passed (76+9+24+54+14), 0 failed"
+      },
+      "deviations": [
+        {
+          "description": "LogOptions registration (removed ValidateWithFluentValidation) moved from AddApplication to Program.cs as ValidateAndConfigure<LogOptions, LogOptionsValidator>, transitional until step 2 moves it to Infrastructure. Not foreseen in the step 1 text.",
+          "decision": "applied without asking; reported to the user for confirmation"
+        },
+        {
+          "description": "ValidateAndConfigure and FluentOptionsValidator live in Infrastructure (not Application); AnalysisWorkflow references Infrastructure; no Configuration package in Application. Lambda line-break rule added to code-style.md.",
+          "decision": "requested by the user"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "title": "Move `LogOptions` to Infrastructure",
+      "status": "done",
+      "startedAt": "2026-12-20T10:44:15Z",
+      "completedAt": "2026-12-20T10:44:15Z",
+      "files": {
+        "created": [
+          "src/Core/AlertIntake.Application/Logs/Services/ILogLimitsConfigurationProvider.cs",
+          "src/Infrastructure/AlertIntake.Infrastructure/Logs/Services/Implementations/LogLimitsConfigurationProvider.cs",
+          "tests/AlertIntake.Infrastructure.UnitTests/Logs/LogOptionsValidatorTests.cs"
+        ],
+        "moved": [
+          "Application/Logs/LogOptions.cs -> Infrastructure/Logs/LogOptions.cs",
+          "Application/Logs/Validators/LogOptionsValidator.cs -> Infrastructure/Logs/Validators/LogOptionsValidator.cs"
+        ],
+        "modified": [
+          "LogTrimmer.cs",
+          "LogRetrievalService.cs",
+          "LogsMappingExtensions.cs",
+          "Infrastructure/DependencyInjection.cs",
+          "Api/Program.cs",
+          "LogTrimmerTests.cs",
+          "LogRetrievalServiceTests.cs"
+        ],
+        "deleted": [
+          "tests/AlertIntake.Application.UnitTests/Logs/LogOptionsValidatorTests.cs"
+        ]
+      },
+      "verification": {
+        "red": "dotnet build: tests failed to compile (constructors still took IOptions<LogOptions>)",
+        "green": "dotnet build AlertIntake.slnx: 0 warnings, 0 errors",
+        "solution": "dotnet test AlertIntake.slnx: 178 passed (74+12+24+54+14), 0 failed"
+      },
+      "deviations": [],
+      "notes": [
+        "Red phase was a compile error against the old constructors, not a failing assertion."
+      ]
+    },
+    {
+      "number": 3,
+      "title": "AnalysisWorkflow Diagnoses: provider, mapper, validator, prompt factory",
+      "status": "done",
+      "startedAt": "2026-12-20T10:49:26Z",
+      "completedAt": "2026-12-20T10:49:26Z",
+      "verification": {
+        "green": "dotnet test AlertIntake.AnalysisWorkflow.UnitTests: 59 passed"
+      },
+      "notes": [
+        "Diagnoses tests per the plan; fenced-reply test kept as an extra positive; null outcome/cause covered via typed answer record, not raw JSON."
+      ],
+      "deviations": []
+    },
+    {
+      "number": 4,
+      "title": "AnalysisWorkflow other tests",
+      "status": "done",
+      "startedAt": "2026-12-20T10:49:26Z",
+      "completedAt": "2026-12-20T10:49:26Z",
+      "verification": {
+        "green": "dotnet test AlertIntake.slnx: 183 passed"
+      },
+      "notes": [
+        "DiagnosisServiceTests: NeedsHuman/Diagnosed early-return tests merged into one Theory."
+      ],
+      "deviations": []
+    },
+    {
+      "number": 5,
+      "title": "Tests in the other projects",
+      "status": "done",
+      "startedAt": "2026-12-20T10:49:26Z",
+      "completedAt": "2026-12-20T10:49:26Z",
+      "verification": {
+        "green": "dotnet test AlertIntake.slnx: 183 passed"
+      },
+      "notes": [
+        "Remaining _sut in files outside PR #6 (Application tests: AlertIntakeServiceTests, IncomingAlertValidatorTests, AlertBatchValidatorTests, GetLogsValidatorTests, IncidentQueryServiceTests, EvidenceCollectorTests) left untouched."
+      ],
+      "deviations": []
+    },
+    {
+      "number": 6,
+      "title": "Magic strings and explaining comments in src",
+      "status": "done",
+      "startedAt": "2026-12-20T10:49:26Z",
+      "completedAt": "2026-12-20T10:49:26Z",
+      "verification": {
+        "green": "dotnet test AlertIntake.slnx: 183 passed, 0 warnings"
+      },
+      "notes": [
+        "No explaining // comments were added by the PR (git diff main), so none were removed. AnalysisRunner.FailureMessage is public because IncidentProcessor reuses it."
+      ],
+      "deviations": []
+    },
+    {
+      "number": 7,
+      "title": "Convention and documentation sync",
+      "status": "done",
+      "startedAt": "2026-12-20T10:49:26Z",
+      "completedAt": "2026-12-20T10:49:26Z",
+      "verification": {
+        "green": "dotnet build + dotnet test AlertIntake.slnx: 183 passed, 0 warnings"
+      },
+      "notes": [
+        "architecture.md and CLAUDE.md index updated; README and documentation/ needed no change."
+      ],
+      "deviations": []
+    }
+  ],
+  "archivedAt": "2026-12-20T10:49:26Z"
+}

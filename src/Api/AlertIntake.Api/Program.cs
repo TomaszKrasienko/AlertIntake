@@ -20,9 +20,8 @@ var builder = WebApplication.CreateBuilder(args);
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 builder.Services.AddApplication();
-builder.Services.AddOptions<LogOptions>().BindConfiguration(LogOptions.SectionName);
 builder.Services.AddInfrastructure(builder.Configuration);
-builder.Services.AddAnalysisWorkflow();
+builder.Services.AddAnalysisWorkflow(builder.Configuration);
 
 var app = builder.Build();
 

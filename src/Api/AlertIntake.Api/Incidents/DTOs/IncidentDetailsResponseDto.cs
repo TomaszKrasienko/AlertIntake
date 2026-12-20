@@ -2,6 +2,7 @@ namespace AlertIntake.Api.Incidents.DTOs;
 
 /// <param name="NeedsHumanReason">Set when the status is NeedsHuman.</param>
 /// <param name="Evidence">Null when nothing has been collected.</param>
+/// <param name="Diagnosis">Probable cause stated by the model: untrusted text. Null when there is none.</param>
 public sealed record IncidentDetailsResponseDto(
     Guid Id,
     string Fingerprint,
@@ -12,4 +13,5 @@ public sealed record IncidentDetailsResponseDto(
     string? GeneratorUrl,
     DateTimeOffset CreatedAt,
     string? NeedsHumanReason,
-    LogEvidenceResponseDto? Evidence);
+    LogEvidenceResponseDto? Evidence,
+    string? Diagnosis);

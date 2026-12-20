@@ -15,20 +15,20 @@ public sealed class IncidentProcessorTests
     public async Task GivenIncidentId_WhenProcess_ThenRunsAnalysis()
     {
         // Act
-        await _sut.ProcessAsync(_incidentId, CancellationToken.None);
+        await _incidentProcessor.ProcessAsync(_incidentId, CancellationToken.None);
 
         // Assert
-        await _runner.Received(1).RunAsync(_incidentId, CancellationToken.None);
+        await _analysisRunner.Received(1).RunAsync(_incidentId, CancellationToken.None);
     }
 
     [Fact]
     public async Task GivenFailingRun_WhenProcess_ThenDoesNotThrow()
     {
         // Arrange
-        _runner.RunAsync(_incidentId, Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("boom"));
+        _analysisRunner.RunAsync(_incidentId, Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("boom"));
 
         // Act
-        var exception = await Record.ExceptionAsync(() => _sut.ProcessAsync(_incidentId, CancellationToken.None));
+        var exception = await Record.ExceptionAsync(() => _incidentProcessor.ProcessAsync(_incidentId, CancellationToken.None));
 
         // Assert
         exception.ShouldBeNull();
@@ -41,10 +41,10 @@ public sealed class IncidentProcessorTests
         var incident = Incident.Create("fp", new Dictionary<string, string>(StringComparer.Ordinal),
             new Dictionary<string, string>(StringComparer.Ordinal), DateTimeOffset.UnixEpoch, null, DateTimeOffset.UnixEpoch);
         _repository.GetById(incident.Id).Returns(incident);
-        _runner.RunAsync(incident.Id, Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("password=1"));
+        _analysisRunner.RunAsync(incident.Id, Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("password=1"));
 
         // Act
-        await _sut.ProcessAsync(incident.Id, CancellationToken.None);
+        await _incidentProcessor.ProcessAsync(incident.Id, CancellationToken.None);
 
         // Assert
         _repository.Received(1).TryReplace(incident, Arg.Is<Incident>(updated =>
@@ -55,13 +55,13 @@ public sealed class IncidentProcessorTests
 
     private readonly Guid _incidentId = Guid.NewGuid();
     private readonly IIncidentRepository _repository = Substitute.For<IIncidentRepository>();
-    private readonly IAnalysisRunner _runner = Substitute.For<IAnalysisRunner>();
-    private readonly IncidentProcessor _sut;
+    private readonly IAnalysisRunner _analysisRunner = Substitute.For<IAnalysisRunner>();
+    private readonly IncidentProcessor _incidentProcessor;
 
     public IncidentProcessorTests()
     {
-        var provider = new ServiceCollection().AddSingleton(_runner).BuildServiceProvider();
-        _sut = new IncidentProcessor(
+        var provider = new ServiceCollection().AddSingleton(_analysisRunner).BuildServiceProvider();
+        _incidentProcessor = new IncidentProcessor(
             provider.GetRequiredService<IServiceScopeFactory>(),
             _repository,
             NullLogger<IncidentProcessor>.Instance);

@@ -1,12 +1,12 @@
 using AlertIntake.AnalysisWorkflow.Analysis.Executors;
 using AlertIntake.AnalysisWorkflow.Analysis.Services.Implementations;
+using AlertIntake.AnalysisWorkflow.Diagnoses.Services;
 using AlertIntake.Application.Common;
 using AlertIntake.Application.Incidents;
 using AlertIntake.Application.Incidents.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
-using OneOf;
 using Shouldly;
 
 namespace AlertIntake.AnalysisWorkflow.UnitTests.Analysis;
@@ -17,14 +17,30 @@ public sealed class AnalysisRunnerTests
     public async Task GivenIncident_WhenRun_ThenCollectsEvidence()
     {
         // Arrange
-        CollectorReturns(Incident.Create("fp", new Dictionary<string, string>(StringComparer.Ordinal),
-            new Dictionary<string, string>(StringComparer.Ordinal), DateTimeOffset.UnixEpoch, null, DateTimeOffset.UnixEpoch));
+        _evidenceCollector.CollectAsync(_incidentId, Arg.Any<CancellationToken>()).Returns(CreateIncident());
 
         // Act
-        await _sut.RunAsync(_incidentId, CancellationToken.None);
+        await _analysisRunner.RunAsync(_incidentId, CancellationToken.None);
 
         // Assert
         await _evidenceCollector.Received(1).CollectAsync(_incidentId, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task GivenIncident_WhenRun_ThenDiagnosesAfterEvidence()
+    {
+        // Arrange
+        _evidenceCollector.CollectAsync(_incidentId, Arg.Any<CancellationToken>()).Returns(CreateIncident());
+
+        // Act
+        await _analysisRunner.RunAsync(_incidentId, CancellationToken.None);
+
+        // Assert
+        Received.InOrder(() =>
+        {
+            _ = _evidenceCollector.CollectAsync(_incidentId, Arg.Any<CancellationToken>());
+            _ = _diagnosisService.DiagnoseAsync(_incidentId, Arg.Any<CancellationToken>());
+        });
     }
 
     [Fact]
@@ -35,7 +51,7 @@ public sealed class AnalysisRunnerTests
             .ThrowsAsync(new InvalidOperationException("boom"));
 
         // Act
-        var exception = await Record.ExceptionAsync(() => _sut.RunAsync(_incidentId, CancellationToken.None));
+        var exception = await Record.ExceptionAsync(() => _analysisRunner.RunAsync(_incidentId, CancellationToken.None));
 
         // Assert
         exception.ShouldBeOfType<InvalidOperationException>();
@@ -45,11 +61,38 @@ public sealed class AnalysisRunnerTests
     public async Task GivenCollectorError_WhenRun_ThenThrows()
     {
         // Arrange
-        CollectorReturns(new ErrorDto(IncidentErrors.NotFoundCode, "Alert was not found.",
-            new Dictionary<string, string[]>(StringComparer.Ordinal)));
+        _evidenceCollector.CollectAsync(_incidentId, Arg.Any<CancellationToken>()).Returns(CreateNotFoundError());
 
         // Act
-        var exception = await Record.ExceptionAsync(() => _sut.RunAsync(_incidentId, CancellationToken.None));
+        var exception = await Record.ExceptionAsync(() => _analysisRunner.RunAsync(_incidentId, CancellationToken.None));
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+    }
+
+    [Fact]
+    public async Task GivenCollectorError_WhenRun_ThenDoesNotDiagnose()
+    {
+        // Arrange
+        _evidenceCollector.CollectAsync(_incidentId, Arg.Any<CancellationToken>()).Returns(CreateNotFoundError());
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => _analysisRunner.RunAsync(_incidentId, CancellationToken.None));
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        await _diagnosisService.DidNotReceive().DiagnoseAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task GivenDiagnosisError_WhenRun_ThenThrows()
+    {
+        // Arrange
+        _evidenceCollector.CollectAsync(_incidentId, Arg.Any<CancellationToken>()).Returns(CreateIncident());
+        _diagnosisService.DiagnoseAsync(_incidentId, Arg.Any<CancellationToken>()).Returns(CreateNotFoundError());
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => _analysisRunner.RunAsync(_incidentId, CancellationToken.None));
 
         // Assert
         exception.ShouldBeOfType<InvalidOperationException>();
@@ -59,15 +102,23 @@ public sealed class AnalysisRunnerTests
 
     private readonly Guid _incidentId = Guid.NewGuid();
     private readonly IEvidenceCollector _evidenceCollector = Substitute.For<IEvidenceCollector>();
-    private readonly AnalysisRunner _sut;
+    private readonly IDiagnosisService _diagnosisService = Substitute.For<IDiagnosisService>();
+    private readonly AnalysisRunner _analysisRunner;
 
     public AnalysisRunnerTests()
     {
-        _sut = new AnalysisRunner(new EvidenceExecutor(_evidenceCollector, NullLogger<EvidenceExecutor>.Instance));
+        _diagnosisService.DiagnoseAsync(_incidentId, Arg.Any<CancellationToken>()).Returns(CreateIncident());
+        _analysisRunner = new AnalysisRunner(
+            new EvidenceExecutor(_evidenceCollector, NullLogger<EvidenceExecutor>.Instance),
+            new DiagnosisExecutor(_diagnosisService, NullLogger<DiagnosisExecutor>.Instance));
     }
 
-    private void CollectorReturns(OneOf<Incident, ErrorDto> outcome) =>
-        _evidenceCollector.CollectAsync(_incidentId, Arg.Any<CancellationToken>()).Returns(outcome);
+    private static Incident CreateIncident()
+        => Incident.Create("fp", new Dictionary<string, string>(StringComparer.Ordinal),
+            new Dictionary<string, string>(StringComparer.Ordinal), DateTimeOffset.UnixEpoch, null, DateTimeOffset.UnixEpoch);
+
+    private static ErrorDto CreateNotFoundError()
+        => new(IncidentErrors.NotFoundCode, "Alert was not found.", new Dictionary<string, string[]>(StringComparer.Ordinal));
 
     #endregion
 }

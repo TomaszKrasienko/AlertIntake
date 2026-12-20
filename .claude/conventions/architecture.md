@@ -42,3 +42,31 @@ All mappings between types are extension methods in a separate static class, nev
 
 **Why:** DTOs stay plain data; mapping code is in one predictable place per area.
 **How to apply:** e.g. `Alertmanager/Mappers/AlertmanagerMappingExtensions.cs` (`AlertmanagerWebhookRequestDto.ToAlertBatch()`, `AlertmanagerAlertDto.ToIncomingAlert()`), `Common/Mappers/CommonMappingExtensions.cs` (`ValidationResult.ToErrorDto(...)` in Application, `ErrorDto.ToValidationProblem()` in Api). Mappers with logic get unit tests named `<Area>MappingExtensionsTests`; mappers in a project without a unit test project are covered by its integration tests.
+
+## AI code lives in the workflow project
+
+Everything AI-related (model port, model DTOs, prompts, reply parsing, diagnosis rules, model provider adapters) lives in `AlertIntake.AnalysisWorkflow`, not in `Application` or `Infrastructure`. Domain state on the incident (e.g. statuses, the diagnosis text) stays in `Application`.
+
+**Why:** AI concerns stay in one project; the application core knows nothing about models or providers.
+**How to apply:** e.g. `ILanguageModel`, `DiagnosisPromptFactory` and `OpenAiCompatibleModel` go to `AlertIntake.AnalysisWorkflow`; `Incident.MarkNeedsSourceCode()` stays in `Application`. Provider-specific packages are referenced by the workflow project.
+
+## Prompts live in files, not in code
+
+Model instructions are not hardcoded in C#. Each prompt is a Markdown file in `<Area>/Prompts/` of `AlertIntake.AnalysisWorkflow`, copied to the output and read at startup from a configured path.
+
+**Why:** A prompt can be reviewed and changed on its own, without touching code.
+**How to apply:** e.g. `Diagnoses/Prompts/diagnosis.md`, read by `DiagnosisInstructionsFile` and injected into `DiagnosisPromptFactory`. Test that the shipped file names every value the code accepts in the answer.
+
+## No hardcoded file paths
+
+Do not hardcode file or directory paths in code; they come from configuration. A relative path resolves against the application directory, and a missing setting stops the start.
+
+**Why:** Where files live depends on the deployment, not on the code.
+**How to apply:** e.g. `Diagnosis:InstructionsPath` in `appsettings.json`, bound to `DiagnosisOptions`. Routes defined by a provider's HTTP API (e.g. `chat/completions`) are not file paths.
+
+## Options are immutable, validated records
+
+Options are `sealed record`s with `init` properties. Mandatory values are `required` (never a `string.Empty` default) and checked at startup by a FluentValidation validator in `<Area>/Validators/`. Options reach services through constructor-injected `IOptions<T>`; a service that uses configuration is not a static class.
+
+**Why:** Configuration never changes at runtime, and a wrong setting must stop the start instead of failing on first use.
+**How to apply:** Register with `services.ValidateAndConfigure<TOptions, TValidator>(configuration, TOptions.SectionName)` (Infrastructure, `Common/ServiceCollectionOptionsExtensions.cs`): it binds the section, registers the validator and validates on start. Options and their validators live in Infrastructure (or the area that reads the configuration); Application reads values through an interface it owns, e.g. `ILogLimitsConfigurationProvider` for `LogOptions`.

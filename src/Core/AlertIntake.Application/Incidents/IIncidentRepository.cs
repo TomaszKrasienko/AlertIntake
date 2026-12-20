@@ -3,8 +3,8 @@ namespace AlertIntake.Application.Incidents;
 public interface IIncidentRepository
 {
     /// <summary>
-    /// Stores the incident unless one with the same fingerprint is still unresolved
-    /// (open or waiting for a human). Atomic.
+    /// Stores the incident unless one with the same fingerprint is already stored,
+    /// whatever its status. Atomic.
     /// </summary>
     bool TryAddOpen(Incident incident);
 

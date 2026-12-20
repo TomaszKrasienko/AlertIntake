@@ -28,7 +28,8 @@ public static class IncidentsMappingExtensions
             incident.GeneratorUrl,
             incident.CreatedAt,
             incident.NeedsHumanReason,
-            incident.Evidence?.ToResponse());
+            incident.Evidence?.ToResponse(),
+            incident.Diagnosis);
 
     private static LogEvidenceResponseDto ToResponse(this LogEvidenceDto evidence) =>
         new(
