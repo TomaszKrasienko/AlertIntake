@@ -1,0 +1,132 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/cache@v6
+        with:
+          path: .nuget
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/Directory.Packages.props', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - run: dotnet restore AlertIntake.slnx
+      - run: >
+          dotnet build AlertIntake.slnx -c Release --no-restore
+          -p:ContinuousIntegrationBuild=true
+          -p:SourceRevisionId=${{ github.sha }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: build
+          path: |
+            src/**/bin/Release/
+            src/**/obj/
+            tests/**/bin/Release/
+            tests/**/obj/
+          retention-days: 1
+
+  unit-tests:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      checks: write
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - AlertIntake.AnalysisWorkflow.UnitTests
+          - AlertIntake.Application.UnitTests
+          - AlertIntake.Infrastructure.UnitTests
+          - AlertIntake.Ui.UnitTests
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/download-artifact@v8
+        with:
+          name: build
+      - run: >
+          dotnet test tests/${{ matrix.project }} -c Release --no-build
+          --logger "trx;LogFileName=${{ matrix.project }}.trx"
+          --results-directory TestResults/${{ matrix.project }}
+          --blame-hang-timeout 5m
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-results-${{ matrix.project }}
+          path: TestResults/${{ matrix.project }}
+          retention-days: 7
+      - uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
+        if: success() || failure()
+        with:
+          name: ${{ matrix.project }}
+          path: TestResults/${{ matrix.project }}/*.trx
+          reporter: dotnet-trx
+
+  mutation-tests:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - AlertIntake.AnalysisWorkflow.UnitTests
+          - AlertIntake.Application.UnitTests
+          - AlertIntake.Infrastructure.UnitTests
+          - AlertIntake.Ui.UnitTests
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/cache@v6
+        with:
+          path: .nuget
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/Directory.Packages.props', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - run: dotnet tool restore
+      - name: Run Stryker.NET
+        working-directory: tests/${{ matrix.project }}
+        run: >
+          dotnet dotnet-stryker
+          --config-file ${{ github.workspace }}/stryker-config.json
+          --since:origin/${{ github.base_ref }}
+          --output ${{ github.workspace }}/StrykerOutput/${{ matrix.project }}
+      - name: Add mutation score to job summary
+        if: always()
+        run: |
+          for report in StrykerOutput/${{ matrix.project }}/reports/*.md; do
+            cat "$report" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mutation-${{ matrix.project }}
+          path: StrykerOutput/${{ matrix.project }}
+          retention-days: 7
