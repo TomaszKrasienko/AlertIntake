@@ -91,7 +91,7 @@ jobs:
           dotnet test tests/${{ matrix.project }} -c Release --no-build
           --logger "trx;LogFileName=${{ matrix.project }}.trx"
           --blame-hang-timeout 5m --collect:"XPlat Code Coverage"
-          --results-directory TestResults/${{ matrix.project }}
+          --results-directory ${{ github.workspace }}/TestResults/${{ matrix.project }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -120,6 +120,10 @@ jobs:
       - run: dotnet test tests/<integration project> -c Release --no-build --blame-hang-timeout 10m
       # Testcontainers works on ubuntu-latest (Docker preinstalled); add service containers when B2 requires them
 ```
+
+`--results-directory` must be absolute: a relative path is resolved against the test project directory, so the report steps would find no TRX files.
+
+Give every step a `name:`; for matrix jobs include the project, e.g. `Execute unit-tests for ${{ matrix.project }}`.
 
 Artifact paths are relative to the workspace, so the download restores `bin/obj` where they were. If the artifact root differs, set `path:` on `download-artifact` explicitly.
 
