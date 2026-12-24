@@ -30,7 +30,7 @@ flowchart LR
     MUT -->|html, json, markdown, retention 7 days| SUMMARY[job summary + artifact]
 ```
 
-The build job uploads `bin/obj` for the unit-test jobs, which run with `--no-build`. Stryker builds the code itself because it compiles mutated variants; it does not use the build artifact. Test results are TRX files shown as one check per project. Mutation reports are HTML, JSON and Markdown; the Markdown report is appended to the job summary.
+The build job uploads `bin/obj` for the unit-test jobs, which run with `--no-build`. Those jobs also restore NuGet packages: without them `dotnet test` does not recognise the project as a test project, runs nothing and exits with code 0. Stryker builds the code itself because it compiles mutated variants; it does not use the build artifact. Test results are TRX files shown as one check per project. Mutation reports are HTML, JSON and Markdown; the Markdown report is appended to the job summary.
 
 ## 4. Pipeline sequence
 

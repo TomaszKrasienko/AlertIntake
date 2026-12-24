@@ -1,4 +1,4 @@
-name: CI
+name: Pull Request - build and test
 
 on:
   pull_request:
@@ -74,10 +74,18 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+      - name: Restore NuGet cache
+        uses: actions/cache@v6
+        with:
+          path: .nuget
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/Directory.Packages.props', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
       - name: Download build output
         uses: actions/download-artifact@v8
         with:
           name: build
+      - name: Restore packages
+        run: dotnet restore tests/${{ matrix.project }}/${{ matrix.project }}.csproj
       - name: Execute unit-tests for ${{ matrix.project }}
         run: |
           dotnet --info
