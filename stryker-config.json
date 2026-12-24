@@ -1,0 +1,11 @@
+{
+  "stryker-config": {
+    "reporters": ["html", "json", "markdown"],
+    "thresholds": {
+      "high": 80,
+      "low": 60,
+      "break": 50
+    },
+    "configuration": "Release"
+  }
+}

@@ -11,6 +11,7 @@
 - Feature documents live in `.claude/documents/<feature-name>/`. `feature-plan` is the only entry point for planning and exploration (see `process.md`): it runs `business-explore` (writes `business-exploration.md`), waits for the user's explicit approval of that document, then `code-explore` (`code-explorator` subagents, report in the conversation, no file), then writes `PLAN.md` starting with unit tests.
 - `flow-docs` is the entry point for as-is documentation in `documentation/` (`flow.md`, `overview.md`: Mermaid sequence diagram per use case, stack, rules), built from a diff or from repo exploration.
 - `test-execution` is the entry point for running tests: one `test-runner` subagent per test project, in parallel, each with its script from the skill's `scripts/projects/`.
+- `dotnet-pipeline-creator` is the entry point for CI/CD pipelines (GitHub Actions and GitLab CI/CD): picks the platform, interviews, writes documentation and pipeline files. Platform files in its `specification/` carry the `gitlab_` / `github_` prefix; `project_rules.md` is shared.
 - `pr-comments` is the entry point for resolving PR review comments: up to 5 threads with no design decision get a plan in the console (applied after approval); more than that, or any design decision, goes to `feature-plan` as `pr-<n>-review`.
 - `feature-implement` is the entry point for implementing a planned feature: one `PLAN.md` step per run, test-first, progress in `.claude/documents/<feature-name>/state.json`, deviations from the plan asked to the user, no commits (git only on request via `gitter`); after the last step it asks whether to archive the feature folder to `.claude/documents/archive/<feature-name>/`.
 
@@ -23,6 +24,7 @@ flowchart TD
     U -->|/pr-comments| PC[pr-comments]
     U -->|/flow-docs| FD[flow-docs]
     U -->|/test-execution| TE[test-execution]
+    U -->|/dotnet-pipeline-creator| DP[dotnet-pipeline-creator]
     U -.->|states a rule| CC[capture-convention]
     U -.->|asks to commit / branch| GT[gitter subagent]
 
@@ -62,6 +64,10 @@ flowchart TD
 
     FD -->|"writes, from diff or exploration"| DOCS[/"documentation/overview.md, flow.md"/]
     CONV -.->|summarized by| FD
+
+    DP -->|"reads shared"| PR[/"specification/project_rules.md"/]
+    DP -->|"reads per platform"| PS[/"specification/gitlab_*.md or github_*.md"/]
+    DP -->|"writes"| CI[/".gitlab-ci.yml or .github/workflows/*.yml, pipeline docs"/]
 
     TE -->|runs| TD[/"scripts/discover.sh"/]
     TE -->|"launches one per project, in parallel"| TRA[test-runner subagents]
