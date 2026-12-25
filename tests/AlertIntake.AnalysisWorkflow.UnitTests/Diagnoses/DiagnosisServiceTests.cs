@@ -17,7 +17,7 @@ public sealed class DiagnosisServiceTests
     [Theory]
     [InlineData("Diagnosed", IncidentStatus.Diagnosed)]
     [InlineData("NeedsSourceCode", IncidentStatus.NeedsSourceCode)]
-    public async Task GivenModelAnswer_WhenDiagnose_ThenSavesStatusAndCause(string outcome, IncidentStatus expected)
+    public async Task GivenModelAnswer_WhenDiagnose_ThenSavesStatusAndCauseWithoutNeedsHumanReason(string outcome, IncidentStatus expected)
     {
         // Arrange
         var incident = StoreIncident(CreateIncidentWithLogs());
@@ -52,7 +52,7 @@ public sealed class DiagnosisServiceTests
     }
 
     [Fact]
-    public async Task GivenUnknownIncident_WhenDiagnose_ThenNotFoundCreateError()
+    public async Task GivenUnknownIncident_WhenDiagnose_ThenReturnsNotFoundError()
     {
         // Act
         var result = await _diagnosisService.DiagnoseAsync(Guid.NewGuid(), CancellationToken.None);
@@ -79,7 +79,7 @@ public sealed class DiagnosisServiceTests
     }
 
     [Fact]
-    public async Task GivenNoLogsFound_WhenDiagnose_ThenNeedsHumanAndModelNotCalled()
+    public async Task GivenNoLogsFound_WhenDiagnose_ThenReturnsNeedsHumanWithReasonAndDoesNotCallModel()
     {
         // Arrange
         var incident = StoreIncident(CreateIncident().WithEvidence(LogEvidence.NoLogsFound(Now)));
@@ -94,7 +94,7 @@ public sealed class DiagnosisServiceTests
     }
 
     [Fact]
-    public async Task GivenNotCollectableLogs_WhenDiagnose_ThenNeedsHumanAndModelNotCalled()
+    public async Task GivenNotCollectableLogs_WhenDiagnose_ThenReturnsNeedsHumanWithReasonAndDoesNotCallModel()
     {
         // Arrange
         var incident = StoreIncident(CreateIncident().WithEvidence(LogEvidence.NotCollectable("Label 'service' is missing.", Now)));
@@ -125,7 +125,7 @@ public sealed class DiagnosisServiceTests
     }
 
     [Fact]
-    public async Task GivenUnreadableAnswer_WhenDiagnose_ThenNeedsHumanWithReason()
+    public async Task GivenUnreadableAnswer_WhenDiagnose_ThenReturnsNeedsHumanWithReasonAndNoDiagnosis()
     {
         // Arrange
         var incident = StoreIncident(CreateIncidentWithLogs());
@@ -141,7 +141,7 @@ public sealed class DiagnosisServiceTests
     }
 
     [Fact]
-    public async Task GivenChangedIncident_WhenDiagnose_ThenConcurrentUpdateCreateError()
+    public async Task GivenChangedIncident_WhenDiagnose_ThenReturnsConcurrentUpdateError()
     {
         // Arrange
         var incident = StoreIncident(CreateIncidentWithLogs());

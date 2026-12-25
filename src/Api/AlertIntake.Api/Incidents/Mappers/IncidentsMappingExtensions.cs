@@ -29,7 +29,13 @@ public static class IncidentsMappingExtensions
             incident.CreatedAt,
             incident.NeedsHumanReason,
             incident.Evidence?.ToResponse(),
-            incident.Diagnosis);
+            incident.Diagnosis,
+            incident.CodeAnalysis?.ToResponse());
+
+    private static CodeAnalysisResponseDto ToResponse(this CodeAnalysisDto codeAnalysis) =>
+        new(
+            codeAnalysis.Description,
+            codeAnalysis.Locations.Select(location => new CodeLocationResponseDto(location.Path, location.StartLine, location.EndLine)).ToArray());
 
     private static LogEvidenceResponseDto ToResponse(this LogEvidenceDto evidence) =>
         new(

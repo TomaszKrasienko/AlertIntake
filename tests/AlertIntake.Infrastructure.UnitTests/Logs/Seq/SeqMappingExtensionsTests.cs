@@ -23,7 +23,7 @@ public sealed class SeqMappingExtensionsTests
     }
 
     [Fact]
-    public void GivenNoEnvironment_WhenToSeqFilter_ThenFilterHasNoEnvironment()
+    public void GivenNoEnvironment_WhenToSeqFilter_ThenReturnsFilterByServiceAndLevelsWithoutEnvironment()
     {
         // Arrange
         var query = CreateLogQuery(service: "orders", environment: null);
@@ -50,7 +50,7 @@ public sealed class SeqMappingExtensionsTests
     }
 
     [Fact]
-    public void GivenEventWithException_WhenToLogEntry_ThenMessageContainsException()
+    public void GivenEventWithException_WhenToLogEntry_ThenReturnsEntryWithExceptionAppendedToMessage()
     {
         // Arrange
         var seqEvent = new SeqEventDto(_eventTime, "Error", "Order 42 failed", "System.TimeoutException: db");

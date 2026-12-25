@@ -5,5 +5,6 @@ public enum IncidentStatus
     Open,
     NeedsHuman,
     Diagnosed,
-    NeedsSourceCode
+    NeedsSourceCode,
+    NeedsFix
 }

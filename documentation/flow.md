@@ -101,7 +101,8 @@ sequenceDiagram
             C->>R: TryReplace(evidence collected)
         end
     end
-    opt incident not found or changed, or unexpected exception
+    Note over AR: diagnosis and code analysis follow in the same run
+    opt any step: incident not found or changed, or unexpected exception
         AR-->>P: exception
         P->>R: TryReplace(NeedsHuman, generic reason)
     end
@@ -126,7 +127,7 @@ sequenceDiagram
 ## Diagnose an incident
 
 - **Trigger:** the evidence step of the analysis workflow finishes
-- **Result:** the incident is `Diagnosed`, `NeedsSourceCode` or `NeedsHuman`
+- **Result:** the incident is `Diagnosed`, `NeedsSourceCode` (code analysis follows) or `NeedsHuman`
 
 ```mermaid
 sequenceDiagram
@@ -181,10 +182,87 @@ sequenceDiagram
 - `src/Workflows/AlertIntake.AnalysisWorkflow/Models/OpenAiCompatible/OpenAiCompatibleModel.cs`
 - `src/Core/AlertIntake.Application/Logs/Services/Implementations/LogRedactor.cs`
 
+## Analyze the source code of an incident
+
+- **Trigger:** the diagnosis step of the analysis workflow finishes
+- **Result:** a `NeedsSourceCode` incident ends as `NeedsFix` (description, files and lines) or `NeedsHuman`
+
+```mermaid
+sequenceDiagram
+    participant E as CodeAnalysisExecutor
+    participant S as CodeAnalysisService
+    participant R as IIncidentRepository
+    participant F as GitSourceCodeFetcher
+    participant G as Git server
+    participant A as CodeAnalysisAgent
+    participant Z as OpenCode Zen
+    participant RR as RepositoryReader
+
+    E->>S: AnalyzeAsync(incident id)
+    S->>R: GetById
+    alt incident not NeedsSourceCode
+        S-->>E: incident unchanged
+    else label service missing
+        S->>R: TryReplace(NeedsHuman, reason)
+    else
+        S->>F: FetchAsync(service)
+        alt no repository configured, clone failed or subdirectory missing
+            F-->>S: ErrorDto
+            S->>R: TryReplace(NeedsHuman, reason)
+        else cloned
+            F->>G: git clone --depth 1
+            F-->>S: SourceCheckout
+            S->>A: RunAsync(redacted alert, diagnosis and logs, reader)
+            loop until the model answers
+                A->>Z: POST chat/completions
+                Z-->>A: tool call or answer
+                opt tool call within the limits
+                    A->>RR: List, Search or Read
+                    RR-->>A: repository content, not redacted
+                end
+            end
+            alt limit reached, model failed, timeout or answer unreadable
+                S->>R: TryReplace(NeedsHuman, reason)
+            else cause not found
+                S->>R: TryReplace(NeedsHuman, reason)
+            else cause found
+                S->>R: TryReplace(NeedsFix, description and locations)
+            end
+            S->>F: dispose checkout (delete the clone)
+        end
+    end
+```
+
+### Rules
+
+- The repository comes only from `SourceCode:Repositories:<service>`
+- Only `https` and `file` repository URLs
+- Tools are read-only and confined to the clone, `.git` and symbolic links are rejected
+- At most 30 tool calls, 256 KB returned to the model, 5 minutes of analysis, 2 minutes of cloning
+- One call lists up to 200 entries, finds up to 100 matches or reads up to 400 lines
+- **Repository content is sent to the model without redaction**
+- No retries
+- The first diagnosis is kept
+- Files not in the repository are dropped from the answer, at most 20 locations, description cut to 4000 characters
+
+### Source
+
+- `src/Workflows/AlertIntake.AnalysisWorkflow/Analysis/Executors/CodeAnalysisExecutor.cs`
+- `src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/Services/Implementations/CodeAnalysisService.cs`
+- `src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/Services/Implementations/CodeAnalysisPromptFactory.cs`
+- `src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/Services/Implementations/CodeAnalysisAgent.cs`
+- `src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/Services/Implementations/RepositoryTools.cs`
+- `src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/Services/Implementations/RepositoryReader.cs`
+- `src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/Services/Implementations/ToolBudget.cs`
+- `src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/Mappers/CodeAnalysisMappingExtensions.cs`
+- `src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/Prompts/code-analysis.md`
+- `src/Infrastructure/AlertIntake.Infrastructure/SourceCode/Services/Implementations/GitSourceCodeFetcher.cs`
+- `src/Infrastructure/AlertIntake.Infrastructure/SourceCode/Mappers/GitCommandMappingExtensions.cs`
+
 ## View saved alerts
 
 - **Trigger:** `GET /alerts`, `GET /alerts/{id}`, or the Alerts tab in the UI
-- **Result:** the list of incidents, or one with its evidence and diagnosis
+- **Result:** the list of incidents, or one with its evidence, diagnosis and code analysis
 
 ```mermaid
 sequenceDiagram
@@ -210,7 +288,7 @@ sequenceDiagram
     alt unknown id
         EP-->>C: 404 incidents.not_found
     else found
-        EP-->>C: 200 details with evidence and diagnosis
+        EP-->>C: 200 details with evidence, diagnosis and code analysis
     end
     opt API unreachable or bad answer
         C-->>UI: ErrorDto
@@ -220,6 +298,7 @@ sequenceDiagram
 ### Rules
 
 - Alert content is returned as stored, without redaction
+- Diagnosis and code analysis are model output, shown as plain text
 - No paging, filtering or authentication
 
 ### Source

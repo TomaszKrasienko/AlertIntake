@@ -1,3 +1,4 @@
+using System.Globalization;
 using AlertIntake.Ui.Alerts.DTOs;
 using AlertIntake.Ui.Alerts.Enums;
 using AlertIntake.Ui.Common;
@@ -74,6 +75,11 @@ public static class AlertsMappingExtensions
             ? NotDiagnosedYetMessage
             : NoDiagnosisMessage;
     }
+
+    public static string ToLocationText(this CodeLocationDto location)
+        => location.StartLine == location.EndLine
+            ? string.Create(CultureInfo.InvariantCulture, $"{location.Path}:{location.StartLine}")
+            : string.Create(CultureInfo.InvariantCulture, $"{location.Path}:{location.StartLine}-{location.EndLine}");
 
     private static string LabelOrDash(this AlertDto alert, string label) =>
         alert.Labels.TryGetValue(label, out var value) ? value : MissingValue;

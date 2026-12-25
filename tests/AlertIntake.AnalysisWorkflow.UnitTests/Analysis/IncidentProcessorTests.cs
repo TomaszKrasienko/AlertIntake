@@ -35,7 +35,7 @@ public sealed class IncidentProcessorTests
     }
 
     [Fact]
-    public async Task GivenFailingRun_WhenProcess_ThenMarksNeedsHumanWithoutExceptionText()
+    public async Task GivenFailingRun_WhenProcess_ThenSavesNeedsHumanWithGenericReasonWithoutExceptionText()
     {
         // Arrange
         var incident = Incident.Create("fp", new Dictionary<string, string>(StringComparer.Ordinal),

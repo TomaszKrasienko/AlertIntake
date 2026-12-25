@@ -25,7 +25,7 @@ public sealed class DiagnosisPromptFactoryTests
     }
 
     [Fact]
-    public void GivenSecretInAnnotation_WhenCreate_ThenPromptContainsRedactionMarker()
+    public void GivenSecretInAnnotation_WhenCreate_ThenPromptContainsRedactionMarkerInsteadOfSecret()
     {
         // Arrange
         var incident = CreateIncident(annotations: Values("description", "login failed password=hunter2"));
@@ -81,7 +81,7 @@ public sealed class DiagnosisPromptFactoryTests
     }
 
     [Fact]
-    public void GivenGeneratorUrl_WhenCreate_ThenItIsNotSent()
+    public void GivenGeneratorUrl_WhenCreate_ThenPromptDoesNotContainIt()
     {
         // Arrange
         var incident = CreateIncident();

@@ -1,11 +1,15 @@
 using AlertIntake.Application.Common;
 using AlertIntake.Infrastructure.Common;
 using AlertIntake.Application.Logs.Services;
+using AlertIntake.Application.SourceCode.Services;
 using AlertIntake.Infrastructure.Logs;
 using AlertIntake.Infrastructure.Logs.Seq;
 using AlertIntake.Infrastructure.Logs.Seq.Validators;
 using AlertIntake.Infrastructure.Logs.Services.Implementations;
 using AlertIntake.Infrastructure.Logs.Validators;
+using AlertIntake.Infrastructure.SourceCode;
+using AlertIntake.Infrastructure.SourceCode.Services.Implementations;
+using AlertIntake.Infrastructure.SourceCode.Validators;
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,6 +39,8 @@ public static class DependencyInjection
                 client.DefaultRequestHeaders.Add(SeqApiKeyHeader, seq.ApiKey);
             }
         });
+        services.ValidateAndConfigure<SourceCodeOptions, SourceCodeOptionsValidator>(configuration, SourceCodeOptions.SectionName);
+        services.AddTransient<ISourceCodeFetcher, GitSourceCodeFetcher>();
         return services;
     }
 }

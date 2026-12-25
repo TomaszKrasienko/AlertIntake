@@ -100,6 +100,18 @@ else if (_state is { Status: AlertListStatus.Loaded })
         <h3>Diagnosis</h3>
         <p>@_details.ToDiagnosisText()</p>
 
+        @if (_details.CodeAnalysis is { } codeAnalysis)
+        {
+            <h3>Code analysis</h3>
+            <p>@codeAnalysis.Description</p>
+            <ul>
+                @foreach (var location in codeAnalysis.Locations)
+                {
+                    <li><code>@location.ToLocationText()</code></li>
+                }
+            </ul>
+        }
+
         @{
             var evidence = _details.ToEvidenceView();
         }

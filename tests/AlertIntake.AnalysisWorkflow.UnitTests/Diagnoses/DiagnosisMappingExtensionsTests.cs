@@ -26,7 +26,7 @@ public sealed class DiagnosisMappingExtensionsTests
     [InlineData("Diagnosed", DiagnosisOutcome.Diagnosed)]
     [InlineData("NeedsSourceCode", DiagnosisOutcome.NeedsSourceCode)]
     [InlineData("needshuman", DiagnosisOutcome.NeedsHuman)]
-    public void GivenKnownOutcome_WhenToDiagnosis_ThenReturnsDiagnosisWithParsedCause(string outcome, DiagnosisOutcome expected)
+    public void GivenKnownOutcome_WhenToDiagnosis_ThenReturnsParsedOutcomeAndTrimmedCause(string outcome, DiagnosisOutcome expected)
     {
         // Arrange
         var reply = CreateReplyWithJsonAnswer(outcome, "  Database pool exhausted.  ");

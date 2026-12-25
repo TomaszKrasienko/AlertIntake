@@ -9,7 +9,7 @@ namespace AlertIntake.Ui.UnitTests.Testing;
 public sealed class TestingMappingExtensionsTests
 {
     [Fact]
-    public void GivenFiringForm_WhenToWebhookRequest_ThenBuildsVersion4FiringWebhook()
+    public void GivenFiringForm_WhenToWebhookRequest_ThenReturnsVersion4FiringWebhookWithReceiverGroupKeyAndSingleAlert()
     {
         // Arrange
         var form = CreateForm(TestAlertStatus.Firing);
@@ -26,7 +26,7 @@ public sealed class TestingMappingExtensionsTests
     }
 
     [Fact]
-    public void GivenForm_WhenToWebhookRequest_ThenAlertCarriesFormValues()
+    public void GivenForm_WhenToWebhookRequest_ThenReturnsAlertWithFormValuesStartTimeAndGeneratorUrl()
     {
         // Arrange
         var form = CreateForm(TestAlertStatus.Firing);

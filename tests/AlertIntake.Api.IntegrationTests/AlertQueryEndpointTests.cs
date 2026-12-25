@@ -78,6 +78,24 @@ public sealed class AlertQueryEndpointTests(AlertIntakeApiFactory factory)
     }
 
     [Fact]
+    public async Task GivenAnalyzedIncident_WhenGetById_ThenReturnsCodeAnalysis()
+    {
+        // Arrange
+        await _client.PostAsJsonAsync("/alerts/alertmanager",
+            Payloads.FiringFor(AlertIntakeApiFactory.SourceCodeService, "fp-details-code"));
+        var repository = factory.Services.GetRequiredService<IIncidentRepository>();
+        var incident = repository.FindOpenByFingerprint("fp-details-code").ShouldNotBeNull();
+
+        // Act
+        var alert = await GetProcessedAsync(incident.Id);
+
+        // Assert
+        var codeAnalysis = alert.CodeAnalysis.ShouldNotBeNull();
+        codeAnalysis.Description.ShouldBe(AlertIntakeApiFactory.CodeDescription);
+        codeAnalysis.Locations.ShouldBe([new CodeLocationResponseDto(AlertIntakeApiFactory.CodeFile, 1, 1)]);
+    }
+
+    [Fact]
     public async Task GivenLogSourceFailure_WhenGetById_ThenReturnsNeedsHumanReason()
     {
         // Arrange
@@ -125,7 +143,7 @@ public sealed class AlertQueryEndpointTests(AlertIntakeApiFactory factory)
         {
             var alert = (await _client.GetFromJsonAsync<IncidentDetailsResponseDto>($"/alerts/{id}", timeout.Token)
                 .ConfigureAwait(false)).ShouldNotBeNull();
-            if (!string.Equals(alert.Status, nameof(IncidentStatus.Open), StringComparison.Ordinal))
+            if (alert.Status is not (nameof(IncidentStatus.Open) or nameof(IncidentStatus.NeedsSourceCode)))
             {
                 return alert;
             }

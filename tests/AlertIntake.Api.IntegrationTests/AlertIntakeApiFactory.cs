@@ -1,4 +1,6 @@
 using System.Text.Json;
+using AlertIntake.AnalysisWorkflow.CodeAnalysis.DTOs;
+using AlertIntake.AnalysisWorkflow.CodeAnalysis.Enums;
 using AlertIntake.AnalysisWorkflow.Diagnoses;
 using AlertIntake.AnalysisWorkflow.Diagnoses.DTOs;
 using AlertIntake.AnalysisWorkflow.Diagnoses.Enums;
@@ -7,9 +9,12 @@ using AlertIntake.Application.Common;
 using AlertIntake.Application.Logs;
 using AlertIntake.Application.Logs.DTOs;
 using AlertIntake.Application.Logs.Services;
+using AlertIntake.Application.SourceCode;
+using AlertIntake.Application.SourceCode.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OneOf;
@@ -33,6 +38,16 @@ public sealed class AlertIntakeApiFactory : WebApplicationFactory<Program>
     public const string ModelFailureService = "model-failure";
     public const string ModelFailureMessage = "Model provider is unavailable.";
 
+    /// <summary>The fake model asks for the source code of this service; the fake code analysis finds the cause.</summary>
+    public const string SourceCodeService = "needs-code";
+
+    /// <summary>The fake model asks for the source code of this service; fetching it fails.</summary>
+    public const string FetchFailureService = "fetch-failure";
+    public const string FetchFailureMessage = "Source code could not be fetched.";
+
+    public const string CodeFile = "Orders.cs";
+    public const string CodeDescription = "The order is not checked for null.";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
         => builder.ConfigureTestServices(services =>
         {
@@ -40,6 +55,10 @@ public sealed class AlertIntakeApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ILogSource, FakeLogSource>();
             services.RemoveAll<ILanguageModel>();
             services.AddSingleton<ILanguageModel, FakeLanguageModel>();
+            services.RemoveAll<ISourceCodeFetcher>();
+            services.AddSingleton<ISourceCodeFetcher, FakeSourceCodeFetcher>();
+            services.RemoveAll<IChatClient>();
+            services.AddSingleton<IChatClient, FakeChatClient>();
         });
 
     private sealed class FakeLanguageModel : ILanguageModel
@@ -53,11 +72,62 @@ public sealed class AlertIntakeApiFactory : WebApplicationFactory<Program>
                 return Task.FromResult<OneOf<ModelReplyDto, ErrorDto>>(error);
             }
 
-            var answer = JsonSerializer.Serialize(new Answer(nameof(DiagnosisOutcome.Diagnosed), DiagnosisCause), JsonSerializerOptions.Web);
+            var needsSourceCode = prompt.Input.Contains($"{ServiceLabel}={SourceCodeService}", StringComparison.Ordinal)
+                || prompt.Input.Contains($"{ServiceLabel}={FetchFailureService}", StringComparison.Ordinal);
+            var outcome = needsSourceCode ? DiagnosisOutcome.NeedsSourceCode : DiagnosisOutcome.Diagnosed;
+            var answer = JsonSerializer.Serialize(new Answer(outcome.ToString(), DiagnosisCause), JsonSerializerOptions.Web);
             return Task.FromResult<OneOf<ModelReplyDto, ErrorDto>>(new ModelReplyDto(answer));
         }
 
         private sealed record Answer(string Outcome, string Cause);
+    }
+
+    private sealed class FakeSourceCodeFetcher : ISourceCodeFetcher
+    {
+        public async Task<OneOf<SourceCheckout, ErrorDto>> FetchAsync(string service, CancellationToken cancellationToken)
+        {
+            if (string.Equals(service, FetchFailureService, StringComparison.Ordinal))
+            {
+                return new ErrorDto(SourceCodeErrors.FetchFailedCode, FetchFailureMessage,
+                    new Dictionary<string, string[]>(StringComparer.Ordinal));
+            }
+
+            var directory = Directory.CreateTempSubdirectory("alert-intake-checkout-");
+            await File.WriteAllTextAsync(Path.Combine(directory.FullName, CodeFile), "public sealed class Orders;", cancellationToken)
+                .ConfigureAwait(false);
+            return new SourceCheckout(directory.FullName, () =>
+            {
+                directory.Delete(recursive: true);
+                return ValueTask.CompletedTask;
+            });
+        }
+    }
+
+    private sealed class FakeChatClient : IChatClient
+    {
+        public Task<ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            var answer = JsonSerializer.Serialize(
+                new CodeAnalysisAnswerDto(nameof(CodeAnalysisOutcome.Found), CodeDescription, [new CodeLocationAnswerDto(CodeFile, 1, 1)]),
+                JsonSerializerOptions.Web);
+            return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, answer)));
+        }
+
+        public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+
+        public object? GetService(Type serviceType, object? serviceKey = null)
+            => null;
+
+        public void Dispose()
+        {
+        }
     }
 
     private sealed class FakeLogSource : ILogSource

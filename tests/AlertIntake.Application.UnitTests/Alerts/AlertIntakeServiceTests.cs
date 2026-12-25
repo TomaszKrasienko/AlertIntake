@@ -74,7 +74,7 @@ public sealed class AlertIntakeServiceTests
     }
 
     [Fact]
-    public void GivenInvalidBatch_WhenIntake_ThenReturnsInvalidBatchErrorAndStoresNothing()
+    public void GivenInvalidBatch_WhenIntake_ThenReturnsInvalidBatchErrorAndNeitherStoresNorEnqueues()
     {
         // Arrange
         _validator.Validate(Arg.Any<AlertBatchDto>())
