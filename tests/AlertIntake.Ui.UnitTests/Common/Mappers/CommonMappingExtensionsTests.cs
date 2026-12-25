@@ -8,7 +8,7 @@ namespace AlertIntake.Ui.UnitTests.Common.Mappers;
 public sealed class CommonMappingExtensionsTests
 {
     [Fact]
-    public void GivenProblemWithCode_WhenToErrorDto_ThenKeepsCodeAndDetail()
+    public void GivenProblemWithCode_WhenToErrorDto_ThenReturnsProblemCodeAndDetailWithoutFieldErrors()
     {
         // Arrange
         var problem = new ProblemResponseDto("Title", "Alert was not found.", "incidents.not_found", null);
@@ -23,7 +23,7 @@ public sealed class CommonMappingExtensionsTests
     }
 
     [Fact]
-    public void GivenProblemWithoutCode_WhenToErrorDto_ThenUsesFallbackCode()
+    public void GivenProblemWithoutCode_WhenToErrorDto_ThenReturnsFallbackCodeAndMessageWithStatusCode()
     {
         // Arrange
         var problem = new ProblemResponseDto("Title", "Detail", null, null);

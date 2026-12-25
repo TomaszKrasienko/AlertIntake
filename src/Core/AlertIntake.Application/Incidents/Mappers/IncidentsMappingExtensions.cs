@@ -17,7 +17,13 @@ public static class IncidentsMappingExtensions
             incident.CreatedAt,
             incident.NeedsHumanReason,
             incident.Evidence?.ToDto(),
-            incident.Diagnosis);
+            incident.Diagnosis,
+            incident.CodeAnalysis?.ToDto());
+
+    private static CodeAnalysisDto ToDto(this CodeAnalysisResult codeAnalysis) =>
+        new(
+            codeAnalysis.Description,
+            codeAnalysis.Locations.Select(location => new CodeLocationDto(location.Path, location.StartLine, location.EndLine)).ToArray());
 
     private static LogEvidenceDto ToDto(this LogEvidence evidence) =>
         new(

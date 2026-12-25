@@ -10,7 +10,7 @@ namespace AlertIntake.Ui.UnitTests.Alerts;
 public sealed class AlertsMappingExtensionsTests
 {
     [Fact]
-    public void GivenAlerts_WhenToListState_ThenLoaded()
+    public void GivenAlerts_WhenToListState_ThenReturnsLoadedStateWithAlertsAndNoError()
     {
         // Arrange
         var alert = CreateAlert();
@@ -26,7 +26,7 @@ public sealed class AlertsMappingExtensionsTests
     }
 
     [Fact]
-    public void GivenError_WhenToListState_ThenUnavailableWithError()
+    public void GivenError_WhenToListState_ThenReturnsUnavailableStateWithErrorAndNoAlerts()
     {
         // Arrange
         var error = new ErrorDto("alerts.api_unreachable", "API is unreachable.",
@@ -43,7 +43,7 @@ public sealed class AlertsMappingExtensionsTests
     }
 
     [Fact]
-    public void GivenNoAlerts_WhenToListState_ThenEmpty()
+    public void GivenNoAlerts_WhenToListState_ThenReturnsEmptyStateWithoutAlertsOrError()
     {
         // Arrange
         var outcome = OneOf<IReadOnlyList<AlertDto>, ErrorDto>.FromT0([]);
@@ -58,7 +58,7 @@ public sealed class AlertsMappingExtensionsTests
     }
 
     [Fact]
-    public void GivenAlertWithLabels_WhenToRow_ThenShowsAlertNameAndService()
+    public void GivenAlertWithLabels_WhenToRow_ThenReturnsRowWithAlertNameServiceAndAlertFields()
     {
         // Arrange
         var alert = CreateAlert();
@@ -85,7 +85,7 @@ public sealed class AlertsMappingExtensionsTests
     }
 
     [Fact]
-    public void GivenCollectedEvidence_WhenToEvidenceView_ThenCollectedWithEntries()
+    public void GivenCollectedEvidence_WhenToEvidenceView_ThenReturnsCollectedViewWithEntriesAndTruncatedFlag()
     {
         // Arrange
         var entry = new LogEntryDto(DateTimeOffset.UnixEpoch, "Error", "boom");
@@ -115,7 +115,7 @@ public sealed class AlertsMappingExtensionsTests
     }
 
     [Fact]
-    public void GivenNoEvidenceAndOpen_WhenToEvidenceView_ThenNotCollectedYet()
+    public void GivenNoEvidenceAndOpen_WhenToEvidenceView_ThenReturnsNotCollectedYetViewWithoutEntries()
     {
         // Arrange
         var alert = CreateDetails(evidence: null);
@@ -194,6 +194,32 @@ public sealed class AlertsMappingExtensionsTests
         text.ShouldBe("No diagnosis.");
     }
 
+    [Fact]
+    public void GivenLineRange_WhenToLocationText_ThenReturnsPathWithRange()
+    {
+        // Arrange
+        var location = new CodeLocationDto("src/Orders.cs", 10, 12);
+
+        // Act
+        var text = location.ToLocationText();
+
+        // Assert
+        text.ShouldBe("src/Orders.cs:10-12");
+    }
+
+    [Fact]
+    public void GivenSingleLine_WhenToLocationText_ThenReturnsPathWithLine()
+    {
+        // Arrange
+        var location = new CodeLocationDto("src/Orders.cs", 10, 10);
+
+        // Act
+        var text = location.ToLocationText();
+
+        // Assert
+        text.ShouldBe("src/Orders.cs:10");
+    }
+
     #region Arrange
 
     private const string OpenStatus = "Open";
@@ -218,6 +244,7 @@ public sealed class AlertsMappingExtensionsTests
             DateTimeOffset.UnixEpoch,
             null,
             evidence,
+            null,
             null);
 
     private static AlertDto CreateAlert()

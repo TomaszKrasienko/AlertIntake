@@ -13,7 +13,7 @@ namespace AlertIntake.Application.UnitTests.Incidents;
 public sealed class EvidenceCollectorTests
 {
     [Fact]
-    public async Task GivenLogsFound_WhenCollect_ThenSavesCollectedEvidenceWithTruncatedFlag()
+    public async Task GivenLogsFound_WhenCollect_ThenSavesCollectedEvidenceAndKeepsIncidentOpen()
     {
         // Arrange
         var incident = StoreIncident(ServiceLabels());
@@ -49,7 +49,7 @@ public sealed class EvidenceCollectorTests
     }
 
     [Fact]
-    public async Task GivenNoServiceLabel_WhenCollect_ThenNotCollectableAndLogsNotRequested()
+    public async Task GivenNoServiceLabel_WhenCollect_ThenReturnsNotCollectableEvidenceWithReasonAndDoesNotRequestLogs()
     {
         // Arrange
         var incident = StoreIncident(new Dictionary<string, string>(StringComparer.Ordinal) { ["alertname"] = "High5xx" });
@@ -65,7 +65,7 @@ public sealed class EvidenceCollectorTests
     }
 
     [Fact]
-    public async Task GivenRejectedLabel_WhenCollect_ThenNotCollectableWithValidationMessage()
+    public async Task GivenRejectedLabel_WhenCollect_ThenKeepsIncidentOpenWithNotCollectableEvidenceAndValidationMessage()
     {
         // Arrange
         var incident = StoreIncident(ServiceLabels());
@@ -83,7 +83,7 @@ public sealed class EvidenceCollectorTests
     }
 
     [Fact]
-    public async Task GivenServiceAndEnvironment_WhenCollect_ThenRequestsOnlyThoseAndStartsAt()
+    public async Task GivenServiceAndEnvironment_WhenCollect_ThenRequestsLogsForServiceEnvironmentAndStartTime()
     {
         // Arrange
         var labels = ServiceLabels();
@@ -101,7 +101,7 @@ public sealed class EvidenceCollectorTests
     }
 
     [Fact]
-    public async Task GivenLogSourceError_WhenCollect_ThenMarksNeedsHuman()
+    public async Task GivenLogSourceError_WhenCollect_ThenSavesNeedsHumanWithErrorMessageAfterSingleLogRequest()
     {
         // Arrange
         var incident = StoreIncident(ServiceLabels());

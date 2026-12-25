@@ -7,7 +7,7 @@ namespace AlertIntake.Application.UnitTests.Incidents;
 public sealed class LogEvidenceTests
 {
     [Fact]
-    public void GivenEntries_WhenCollected_ThenStatusCollectedWithEntries()
+    public void GivenEntries_WhenCollected_ThenReturnsCollectedEvidenceWithEntriesTruncatedFlagAndTime()
     {
         // Arrange
         var entry = new EvidenceEntry(_now, "Error", "boom");
@@ -34,7 +34,7 @@ public sealed class LogEvidenceTests
     }
 
     [Fact]
-    public void GivenNothingFound_WhenNoLogsFound_ThenStatusNoLogsFoundWithoutEntries()
+    public void GivenNothingFound_WhenNoLogsFound_ThenReturnsNoLogsFoundStatusWithTimeAndNoEntriesOrReason()
     {
         // Act
         var evidence = LogEvidence.NoLogsFound(_now);
@@ -47,7 +47,7 @@ public sealed class LogEvidenceTests
     }
 
     [Fact]
-    public void GivenReason_WhenNotCollectable_ThenStatusNotCollectableWithReason()
+    public void GivenReason_WhenNotCollectable_ThenReturnsNotCollectableStatusWithReasonAndNoEntries()
     {
         // Act
         var evidence = LogEvidence.NotCollectable("Label 'service' is missing.", _now);

@@ -15,7 +15,7 @@ namespace AlertIntake.Application.UnitTests.Logs;
 public sealed class LogRetrievalServiceTests
 {
     [Fact]
-    public async Task GivenLogs_WhenGet_ThenReturnsRedactedLogs()
+    public async Task GivenLogs_WhenGet_ThenReturnsRedactedUntruncatedLogs()
     {
         // Arrange
         SetupLogSourceToReturn(new LogBatchDto([new LogEntryDto(_alertTime, "Error", "password=hunter2 failed")]));
@@ -29,7 +29,7 @@ public sealed class LogRetrievalServiceTests
     }
 
     [Fact]
-    public async Task GivenRequest_WhenGet_ThenQueriesWindowAroundMomentAndOneLineOverLimit()
+    public async Task GivenRequest_WhenGet_ThenQueriesServiceAndEnvironmentWithConfiguredWindowLevelAndOneLineOverLimit()
     {
         // Arrange
         SetupLogSourceToReturn(new LogBatchDto([]));

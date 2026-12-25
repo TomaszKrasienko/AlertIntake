@@ -1,0 +1,340 @@
+{
+  "feature": "source-code",
+  "plan": "PLAN.md",
+  "updatedAt": "2026-12-25T12:51:06Z",
+  "steps": [
+    {
+      "number": 1,
+      "title": "Incident status `NeedsFix` and code analysis result",
+      "status": "done",
+      "startedAt": "2026-12-24T12:11:35Z",
+      "files": {
+        "created": [
+          "src/Core/AlertIntake.Application/Incidents/CodeAnalysisResult.cs",
+          "src/Core/AlertIntake.Application/Incidents/CodeLocation.cs"
+        ],
+        "modified": [
+          "src/Core/AlertIntake.Application/Incidents/Incident.cs",
+          "src/Core/AlertIntake.Application/Incidents/IncidentStatus.cs",
+          "tests/AlertIntake.Application.UnitTests/Incidents/IncidentTests.cs"
+        ]
+      },
+      "verification": {
+        "red": "dotnet test tests/AlertIntake.Application.UnitTests: 1 failed, 74 passed",
+        "green": "dotnet test tests/AlertIntake.Application.UnitTests: 75 passed",
+        "solution": "dotnet build: 0 warnings; dotnet test AlertIntake.slnx: 184 passed"
+      },
+      "notes": [
+        "Approved by the user. The user requires approval of every step."
+      ],
+      "completedAt": "2026-12-24T12:14:32Z"
+    },
+    {
+      "number": 2,
+      "title": "Service map configuration",
+      "status": "done",
+      "startedAt": "2026-12-24T12:14:32Z",
+      "files": {
+        "created": [
+          "src/Infrastructure/AlertIntake.Infrastructure/SourceCode/SourceCodeOptions.cs",
+          "src/Infrastructure/AlertIntake.Infrastructure/SourceCode/RepositoryOptions.cs",
+          "src/Infrastructure/AlertIntake.Infrastructure/SourceCode/SourceCodeOptionsErrors.cs",
+          "src/Infrastructure/AlertIntake.Infrastructure/SourceCode/Validators/SourceCodeOptionsValidator.cs",
+          "tests/AlertIntake.Infrastructure.UnitTests/SourceCode/SourceCodeOptionsValidatorTests.cs"
+        ],
+        "modified": [
+          "src/Infrastructure/AlertIntake.Infrastructure/DependencyInjection.cs",
+          "src/Api/AlertIntake.Api/appsettings.json"
+        ]
+      },
+      "verification": {
+        "red": "dotnet test tests/AlertIntake.Infrastructure.UnitTests with an empty validator: 8 failed, 14 passed (run after the implementation, by removing the rules temporarily)",
+        "green": "22 passed",
+        "solution": "dotnet build: 0 warnings; dotnet test AlertIntake.slnx: 194 passed"
+      },
+      "deviations": [
+        {
+          "description": "Repositories is IReadOnlyDictionary instead of Dictionary (analyzer MA0016)",
+          "decision": "approved by user"
+        },
+        {
+          "description": "Infrastructure error class renamed to SourceCodeOptionsErrors to avoid a clash with the Application SourceCodeErrors of step 3",
+          "decision": "approved by user"
+        }
+      ],
+      "notes": [
+        "Approved by the user.",
+        "Resolving a relative WorkingDirectory against AppContext.BaseDirectory is done in step 3, where the path is used."
+      ],
+      "completedAt": "2026-12-24T12:17:39Z"
+    },
+    {
+      "number": 3,
+      "title": "Fetching with `git clone`",
+      "status": "done",
+      "startedAt": "2026-12-24T12:17:39Z",
+      "files": {
+        "created": [
+          "src/Core/AlertIntake.Application/SourceCode/Services/ISourceCodeFetcher.cs",
+          "src/Core/AlertIntake.Application/SourceCode/SourceCheckout.cs",
+          "src/Core/AlertIntake.Application/SourceCode/SourceCodeErrors.cs",
+          "src/Infrastructure/AlertIntake.Infrastructure/SourceCode/DTOs/GitCommandDto.cs",
+          "src/Infrastructure/AlertIntake.Infrastructure/SourceCode/Mappers/GitCommandMappingExtensions.cs",
+          "src/Infrastructure/AlertIntake.Infrastructure/SourceCode/Services/Implementations/GitSourceCodeFetcher.cs",
+          "tests/AlertIntake.Infrastructure.UnitTests/SourceCode/GitCommandMappingExtensionsTests.cs",
+          "tests/AlertIntake.Api.IntegrationTests/GitSourceCodeFetcherTests.cs"
+        ],
+        "modified": [
+          "src/Infrastructure/AlertIntake.Infrastructure/DependencyInjection.cs"
+        ]
+      },
+      "verification": {
+        "red": "dotnet test --filter \"GitCommandMappingExtensionsTests|GitSourceCodeFetcherTests\": 7 failed, 1 passed (the no-ref case holds for the stub)",
+        "green": "9 passed",
+        "solution": "dotnet build: 0 warnings; dotnet test AlertIntake.slnx: 203 passed"
+      },
+      "notes": [
+        "Approved by the user. In the same review the user had all unit test names aligned with the naming rule (43 renames)."
+      ],
+      "deviations": [
+        {
+          "description": "The GIT_TERMINAL_PROMPT assertion moved to its own test, GivenRepository_WhenToCloneCommand_ThenReturnsGitTerminalPromptEnvironmentValueAsZero",
+          "decision": "requested by user in review"
+        }
+      ],
+      "completedAt": "2026-12-25T12:29:14Z"
+    },
+    {
+      "number": 4,
+      "title": "Read-only repository reader and budget",
+      "status": "done",
+      "startedAt": "2026-12-25T12:29:14Z",
+      "files": {
+        "created": [
+          "src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/CodeAnalysisErrors.cs",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/Services/Implementations/RepositoryReader.cs",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/Services/Implementations/ToolBudget.cs",
+          "tests/AlertIntake.AnalysisWorkflow.UnitTests/CodeAnalysis/RepositoryReaderTests.cs",
+          "tests/AlertIntake.AnalysisWorkflow.UnitTests/CodeAnalysis/ToolBudgetTests.cs"
+        ],
+        "modified": []
+      },
+      "verification": {
+        "red": "filter RepositoryReaderTests|ToolBudgetTests: 13 failed, 1 passed",
+        "green": "16 passed",
+        "solution": "dotnet build: 0 warnings; dotnet test AlertIntake.slnx: 219 passed"
+      },
+      "deviations": [
+        {
+          "description": "Added CodeAnalysis/CodeAnalysisErrors.cs",
+          "decision": "approved by user"
+        },
+        {
+          "description": "Budget tests renamed to ..._ThenReturnsFalseAndIsExhausted",
+          "decision": "approved by user"
+        },
+        {
+          "description": "Added five tests for reader limits and skipped files",
+          "decision": "approved by user"
+        },
+        {
+          "description": "Added positive-path tests for ToolBudget and for listing entries",
+          "decision": "approved by user"
+        }
+      ],
+      "notes": [
+        "Approved by the user.",
+        "The 1 MB and binary skip applies to search only, not to read."
+      ],
+      "completedAt": "2026-12-25T12:36:54Z"
+    },
+    {
+      "number": 5,
+      "title": "The agent with tools",
+      "status": "done",
+      "startedAt": "2026-12-25T12:38:48Z",
+      "files": {
+        "created": [
+          "src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/CodeAnalysisOptions.cs",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/Mappers/CodeAnalysisOptionsMappingExtensions.cs",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/Validators/CodeAnalysisOptionsValidator.cs",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/Services/ICodeAnalysisAgent.cs",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/Services/Implementations/CodeAnalysisAgent.cs",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/Services/Implementations/RepositoryTools.cs",
+          "tests/AlertIntake.AnalysisWorkflow.UnitTests/CodeAnalysis/CodeAnalysisAgentTests.cs",
+          "tests/AlertIntake.AnalysisWorkflow.UnitTests/CodeAnalysis/CodeAnalysisOptionsValidatorTests.cs"
+        ],
+        "modified": [
+          "src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/CodeAnalysisErrors.cs",
+          "Directory.Packages.props",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/AlertIntake.AnalysisWorkflow.csproj"
+        ]
+      },
+      "verification": {
+        "red": "filter CodeAnalysisAgentTests|CodeAnalysisOptionsValidatorTests: 10 failed, 1 passed",
+        "green": "11 passed"
+      },
+      "deviations": [
+        {
+          "description": "Validator checks the instructions file and positive limits, with six tests not named in the plan",
+          "decision": "approved by user"
+        },
+        {
+          "description": "Added Mappers/CodeAnalysisOptionsMappingExtensions.cs, as in the diagnosis area",
+          "decision": "reported to the user with the step"
+        }
+      ],
+      "notes": [
+        "Approved by the user, who then asked to do all remaining steps without per-step approval."
+      ],
+      "completedAt": "2026-12-25T12:43:37Z"
+    },
+    {
+      "number": 6,
+      "title": "Prompt and answer parsing",
+      "status": "done",
+      "startedAt": "2026-12-25T12:43:37Z",
+      "files": {
+        "created": [
+          "src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/DTOs/CodeAnalysisAnswerDto.cs",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/DTOs/CodeLocationAnswerDto.cs",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/Enums/CodeAnalysisOutcome.cs",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/Prompts/code-analysis.md",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/Mappers/CodeAnalysisMappingExtensions.cs",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/Services/ICodeAnalysisInstructionsProvider.cs",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/Services/Implementations/CodeAnalysisInstructionsProvider.cs",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/Services/Implementations/CodeAnalysisPromptFactory.cs",
+          "tests/AlertIntake.AnalysisWorkflow.UnitTests/CodeAnalysis/CodeAnalysisMappingExtensionsTests.cs",
+          "tests/AlertIntake.AnalysisWorkflow.UnitTests/CodeAnalysis/CodeAnalysisPromptFactoryTests.cs"
+        ],
+        "modified": [
+          "src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/CodeAnalysisErrors.cs",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/AlertIntake.AnalysisWorkflow.csproj"
+        ]
+      },
+      "verification": {
+        "red": "10 failed",
+        "green": "filter CodeAnalysis: 37 passed"
+      },
+      "deviations": [
+        {
+          "description": "Added answer DTOs, outcome enum and two tests for the description and location caps",
+          "decision": "implied by the conventions; reported to the user"
+        }
+      ],
+      "completedAt": "2026-12-25T12:44:30Z"
+    },
+    {
+      "number": 7,
+      "title": "Code analysis service",
+      "status": "done",
+      "startedAt": "2026-12-25T12:44:30Z",
+      "files": {
+        "created": [
+          "src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/Services/ICodeAnalysisService.cs",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/CodeAnalysis/Services/Implementations/CodeAnalysisService.cs",
+          "tests/AlertIntake.AnalysisWorkflow.UnitTests/CodeAnalysis/CodeAnalysisServiceTests.cs"
+        ],
+        "modified": []
+      },
+      "verification": {
+        "red": "10 failed, 3 passed",
+        "green": "13 passed"
+      },
+      "deviations": [
+        {
+          "description": "Added tests for unknown incident, unreadable answer and concurrent update; some planned test names extended to match their assertions",
+          "decision": "implied by the conventions; reported to the user"
+        }
+      ],
+      "completedAt": "2026-12-25T12:45:09Z"
+    },
+    {
+      "number": 8,
+      "title": "Third workflow step and wiring",
+      "status": "done",
+      "startedAt": "2026-12-25T12:45:09Z",
+      "files": {
+        "created": [
+          "src/Workflows/AlertIntake.AnalysisWorkflow/Analysis/Executors/CodeAnalysisExecutor.cs",
+          "tests/AlertIntake.Api.IntegrationTests/CodeAnalysisProcessingTests.cs"
+        ],
+        "modified": [
+          "src/Workflows/AlertIntake.AnalysisWorkflow/Analysis/Services/Implementations/AnalysisRunner.cs",
+          "src/Workflows/AlertIntake.AnalysisWorkflow/DependencyInjection.cs",
+          "src/Api/AlertIntake.Api/appsettings.json",
+          "tests/AlertIntake.AnalysisWorkflow.UnitTests/Analysis/AnalysisRunnerTests.cs",
+          "tests/AlertIntake.Api.IntegrationTests/AlertIntakeApiFactory.cs"
+        ]
+      },
+      "verification": {
+        "red": "runner tests: 3 failed; integration tests before wiring: 16 failed",
+        "solution": "dotnet build: 0 warnings; dotnet test AlertIntake.slnx: 258 passed"
+      },
+      "completedAt": "2026-12-25T12:46:09Z"
+    },
+    {
+      "number": 9,
+      "title": "API and UI",
+      "status": "done",
+      "startedAt": "2026-12-25T12:46:09Z",
+      "files": {
+        "created": [
+          "src/Ui/AlertIntake.Ui/Alerts/DTOs/CodeLocationDto.cs",
+          "src/Ui/AlertIntake.Ui/Alerts/DTOs/CodeAnalysisDto.cs",
+          "src/Api/AlertIntake.Api/Incidents/DTOs/CodeLocationResponseDto.cs",
+          "src/Api/AlertIntake.Api/Incidents/DTOs/CodeAnalysisResponseDto.cs",
+          "src/Core/AlertIntake.Application/Incidents/DTOs/CodeLocationDto.cs",
+          "src/Core/AlertIntake.Application/Incidents/DTOs/CodeAnalysisDto.cs"
+        ],
+        "modified": [
+          "src/Ui/AlertIntake.Ui/Alerts/DTOs/AlertDetailsDto.cs",
+          "src/Ui/AlertIntake.Ui/Alerts/Mappers/AlertsMappingExtensions.cs",
+          "src/Ui/AlertIntake.Ui/Components/Pages/Alerts.razor",
+          "src/Api/AlertIntake.Api/Incidents/DTOs/IncidentDetailsResponseDto.cs",
+          "src/Api/AlertIntake.Api/Incidents/Mappers/IncidentsMappingExtensions.cs",
+          "src/Core/AlertIntake.Application/Incidents/DTOs/IncidentDto.cs",
+          "src/Core/AlertIntake.Application/Incidents/Mappers/IncidentsMappingExtensions.cs",
+          "tests/AlertIntake.Ui.UnitTests/Alerts/AlertsMappingExtensionsTests.cs",
+          "tests/AlertIntake.Api.IntegrationTests/AlertQueryEndpointTests.cs"
+        ]
+      },
+      "verification": {
+        "red": "2 UI tests and 1 integration test failed",
+        "solution": "dotnet build: 0 warnings; dotnet test AlertIntake.slnx: 261 passed"
+      },
+      "notes": [
+        "The Alerts tab was not checked in a browser."
+      ],
+      "completedAt": "2026-12-25T12:46:45Z"
+    },
+    {
+      "number": 10,
+      "title": "Documentation and a check against the real model",
+      "status": "done",
+      "startedAt": "2026-12-25T12:46:45Z",
+      "files": {
+        "created": [],
+        "modified": [
+          "README.md"
+        ]
+      },
+      "verification": {
+        "solution": "dotnet build AlertIntake.slnx: 0 warnings; dotnet test AlertIntake.slnx: 261 passed",
+        "manual": "deepseek-v4.1-flash with a synthetic repository and a temporary fake log server: incident ended as NeedsFix with the right file and lines; working directory empty afterwards"
+      },
+      "deviations": [
+        {
+          "description": "Test alert sent with curl instead of the UI; logs came from a temporary fake server, not Seq",
+          "decision": "reported to the user; the Alerts tab was not checked"
+        },
+        {
+          "description": ".gitignore unchanged: the default workspaces directory is under bin/, which is already ignored",
+          "decision": "the plan made the change conditional"
+        }
+      ],
+      "completedAt": "2026-12-25T12:48:26Z"
+    }
+  ],
+  "archivedAt": "2026-12-25T12:51:06Z"
+}

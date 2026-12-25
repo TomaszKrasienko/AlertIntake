@@ -3,7 +3,10 @@ using Microsoft.Agents.AI.Workflows;
 
 namespace AlertIntake.AnalysisWorkflow.Analysis.Services.Implementations;
 
-public sealed class AnalysisRunner(EvidenceExecutor evidenceExecutor, DiagnosisExecutor diagnosisExecutor) : IAnalysisRunner
+public sealed class AnalysisRunner(
+    EvidenceExecutor evidenceExecutor,
+    DiagnosisExecutor diagnosisExecutor,
+    CodeAnalysisExecutor codeAnalysisExecutor) : IAnalysisRunner
 {
     public const string FailureMessage = "Analysis workflow failed.";
 
@@ -11,7 +14,8 @@ public sealed class AnalysisRunner(EvidenceExecutor evidenceExecutor, DiagnosisE
     {
         var workflow = new WorkflowBuilder(evidenceExecutor)
             .AddEdge(evidenceExecutor, diagnosisExecutor)
-            .WithOutputFrom(diagnosisExecutor)
+            .AddEdge(diagnosisExecutor, codeAnalysisExecutor)
+            .WithOutputFrom(codeAnalysisExecutor)
             .Build();
         var run = await InProcessExecution
             .RunAsync(workflow, incidentId, cancellationToken: cancellationToken)

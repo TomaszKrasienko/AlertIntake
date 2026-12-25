@@ -10,7 +10,7 @@ namespace AlertIntake.Ui.UnitTests.Testing;
 public sealed class TestAlertSenderTests
 {
     [Fact]
-    public async Task GivenWebhook_WhenSend_ThenPostsToAlertmanagerEndpoint()
+    public async Task GivenWebhook_WhenSend_ThenPostsWebhookToAlertmanagerEndpoint()
     {
         // Arrange
         var handler = new StubHttpMessageHandler(HttpStatusCode.Accepted);
@@ -55,7 +55,7 @@ public sealed class TestAlertSenderTests
     }
 
     [Fact]
-    public async Task GivenApiReturnsProblemDetails_WhenSend_ThenReturnsErrorWithCodeAndDetails()
+    public async Task GivenApiReturnsProblemDetails_WhenSend_ThenReturnsErrorWithCodeMessageAndDetails()
     {
         // Arrange
         var problem = new ProblemResponse(
@@ -79,7 +79,7 @@ public sealed class TestAlertSenderTests
     }
 
     [Fact]
-    public async Task GivenProblemDetailsWithoutDetail_WhenSend_ThenMessageFallsBackToTitle()
+    public async Task GivenProblemDetailsWithoutDetail_WhenSend_ThenReturnsErrorWithTitleAsMessageAndNoDetails()
     {
         // Arrange
         var problem = new ProblemResponse(
@@ -100,7 +100,7 @@ public sealed class TestAlertSenderTests
     }
 
     [Fact]
-    public async Task GivenApiReturnsErrorWithoutProblemDetails_WhenSend_ThenReturnsUnexpectedStatusError()
+    public async Task GivenApiReturnsErrorWithoutProblemDetails_WhenSend_ThenReturnsUnexpectedStatusErrorWithStatusCodeInMessage()
     {
         // Arrange
         var sender = CreateSender(new StubHttpMessageHandler(HttpStatusCode.InternalServerError, "oops"));

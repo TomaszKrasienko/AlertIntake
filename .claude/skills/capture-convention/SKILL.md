@@ -47,6 +47,7 @@ Keeps `.claude/conventions/` as the project's library of good practices (framewo
   - **Add with edits**: user will adjust the wording (they type via "Other").
   - **Do not add**: apply it only in the current task.
 - Choose the target file by topic (e.g. `dotnet.md`, `architecture.md`, `testing.md`, `git.md`, `process.md`). Reuse an existing file when the topic fits; create a new one otherwise.
+- Testing rules are the exception: they go to the matching file in `.claude/skills/dotnet-unit-tests/conventions/` (also check there for duplicates), not to `testing.md`, which only points to them.
 
 ### 3. If the user agrees: write it
 

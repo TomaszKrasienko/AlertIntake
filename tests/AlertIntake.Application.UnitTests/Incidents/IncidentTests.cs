@@ -43,7 +43,7 @@ public sealed class IncidentTests
     }
 
     [Fact]
-    public void GivenOpenIncident_WhenWithEvidence_ThenNewInstanceWithEvidenceAndSameIdentity()
+    public void GivenOpenIncident_WhenWithEvidence_ThenReturnsCopyWithOnlyEvidenceAddedAndKeepsOriginalUnchanged()
     {
         // Arrange
         var incident = CreateIncident();
@@ -62,7 +62,7 @@ public sealed class IncidentTests
     }
 
     [Fact]
-    public void GivenOpenIncident_WhenMarkNeedsHuman_ThenStatusNeedsHumanWithReason()
+    public void GivenOpenIncident_WhenMarkNeedsHuman_ThenReturnsNeedsHumanCopyWithReasonAndSameIdAndKeepsOriginalUnchanged()
     {
         // Arrange
         var incident = CreateIncident();
@@ -106,7 +106,7 @@ public sealed class IncidentTests
     }
 
     [Fact]
-    public void GivenDiagnosedText_WhenMarkNeedsHuman_ThenKeepsDiagnosis()
+    public void GivenDiagnosedText_WhenMarkNeedsHuman_ThenReturnsNeedsHumanStatusAndKeepsDiagnosis()
     {
         // Arrange
         var incident = CreateIncident().WithDiagnosis("Cause is unclear.");
@@ -117,6 +117,22 @@ public sealed class IncidentTests
         // Assert
         updated.Status.ShouldBe(IncidentStatus.NeedsHuman);
         updated.Diagnosis.ShouldBe("Cause is unclear.");
+    }
+
+    [Fact]
+    public void GivenNeedsSourceCodeIncident_WhenMarkNeedsFix_ThenReturnsNeedsFixStatusWithCodeAnalysisAndKeepsDiagnosis()
+    {
+        // Arrange
+        var incident = CreateIncident().WithDiagnosis("cause").MarkNeedsSourceCode();
+        var codeAnalysis = new CodeAnalysisResult("Null order", [new CodeLocation("src/Orders.cs", 10, 12)]);
+
+        // Act
+        var updated = incident.MarkNeedsFix(codeAnalysis);
+
+        // Assert
+        updated.Status.ShouldBe(IncidentStatus.NeedsFix);
+        updated.CodeAnalysis.ShouldBe(codeAnalysis);
+        updated.Diagnosis.ShouldBe("cause");
     }
 
     #region Arrange

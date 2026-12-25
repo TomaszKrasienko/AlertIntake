@@ -1,6 +1,6 @@
 # AlertIntake
 
-An ASP.NET Core service that receives alerts, analyzes them with a Microsoft Agent Framework workflow, and proposes code fixes as pull requests. Status: in progress — alert intake, log evidence and AI diagnosis are implemented; code fix, build and tests and the draft PR are next.
+An ASP.NET Core service that receives alerts, analyzes them with a Microsoft Agent Framework workflow, and proposes code fixes as pull requests. Status: in progress — alert intake, log evidence, AI diagnosis and code analysis are implemented; code fix, build and tests and the draft PR are next.
 
 ## Flow
 
@@ -12,7 +12,8 @@ flowchart LR
     API --> DB[(In-memory repository)]
     DB --> W[Worker + MAF workflow]
     W --> D[Diagnosis]
-    D --> F[Fix on a new branch]
+    D -- needs source code --> C[Code analysis]
+    C --> F[Fix on a new branch]
     F --> T{Build and tests}
     T -- fail, retry limit --> F
     T -- pass --> PR[Draft PR]
@@ -31,11 +32,14 @@ flowchart LR
 - **Validation:** FluentValidation validators in the Application project; expected failures are returned as `OneOf<TResult, ErrorDto>`, not thrown.
 - **Repository:** in-memory incident store registered as a singleton (thread-safe). Incidents are lost on restart and only a single instance is supported; durable storage (e.g. PostgreSQL) is a later decision.
 - **Worker:** takes new incidents from an in-memory queue and analyzes them one at a time, without retries.
-- **Workflow:** collects evidence, then diagnoses the issue. Editing code on a new branch, running build and tests and opening a draft PR are planned.
+- **Workflow:** collects evidence, diagnoses the issue and, when the cause is in the application code, analyzes that code. Editing code on a new branch, running build and tests and opening a draft PR are planned.
 - **Evidence:** logs of the affected service (label `service`, optional `environment`) around the alert start, read from Seq, redacted and size-limited.
 - **Diagnosis:** a model reads the redacted alert and logs and states a probable cause. It has no tools and no source code.
   - Statuses: `Diagnosed` (cause known, no code change needed), `NeedsSourceCode` (cause in the application code), `NeedsHuman` (cause unknown, no logs, or a failure; the reason is saved).
   - The cause and status are shown in `GET /alerts/{id}` and in the Alerts tab. A diagnosis is a hint for a human, not a fact.
+- **Code analysis:** only for `NeedsSourceCode`. The repository of the `service` label is cloned (`git clone`, shallow, no symbolic links), an agent reads it and the copy is removed.
+  - The agent has three read-only tools (list, search, read), confined to the copy; it cannot write or run anything. Tool calls, data read and time are limited; nothing is retried.
+  - Statuses: `NeedsFix` (cause found: description and files with lines, saved next to the first diagnosis) or `NeedsHuman` (with the reason: no repository configured, fetch or model failure, limit reached, cause not found).
 
 ## Configuration
 
@@ -43,6 +47,10 @@ flowchart LR
   - Keep the key out of the repository: `dotnet user-secrets set "Model:ApiKey" "<key>" --project src/Api/AlertIntake.Api` (Development) or the `Model__ApiKey` environment variable.
   - **Redacted alert content and logs are sent to this external provider.** Redaction is best-effort, so check the model's data policy before using real data.
 - `Diagnosis:InstructionsPath` — file with the model instructions; a relative path starts at the application directory.
+- `SourceCode` — `WorkingDirectory` (temporary copies; a relative path starts at the application directory), `CloneTimeout`, and `Repositories`: one entry per service with `Url` (`https` or `file`), optional `Ref` (branch or tag; otherwise the default branch) and `Subdirectory`. Needs `git` 2.31 or newer.
+  - A read-only token per repository, kept out of the repository: `dotnet user-secrets set "SourceCode:Repositories:<service>:AccessToken" "<token>" --project src/Api/AlertIntake.Api`.
+- `CodeAnalysis` — `InstructionsPath`, `MaxToolCalls` (30), `MaxReadBytes` (256 KB), `Timeout` (5 minutes). The `Model` settings are used; the model must support tool calls.
+  - **Repository content read by the agent is sent to the model provider without redaction.** Secrets or personal data committed to a mapped repository can leave the system.
 - `Seq` — log source; `Logs` — time window, minimum level and size limits.
 - A missing or invalid setting stops the start.
 
@@ -51,8 +59,8 @@ flowchart LR
 - `src/Api/AlertIntake.Api` — ASP.NET Core Web API (alert and log endpoints).
 - `src/Ui/AlertIntake.Ui` — Blazor Web App (Interactive Server). The **Testing workflow** tab (`/testing-workflow`) generates an Alertmanager webhook (v4) from a form (alert name, service, summary, status, fingerprint) and posts it to the API at `AlertIntakeApi:BaseUrl`; it shows the response (`202` or the error `code` with details) and the sent payload. No client-side validation, so invalid alerts can be sent on purpose. The **Alerts** tab (`/alerts`) lists the saved alerts and shows the details of a selected one; it loads on opening and on **Refresh**, and renders alert content as plain text.
 - `src/Workflows/AlertIntake.AnalysisWorkflow` — Microsoft Agent Framework analysis workflow and all AI code (model port, prompts, provider adapters).
-- `src/Core/AlertIntake.Application` — application logic: alert intake, incidents, log retrieval and redaction. A separate Domain project may be split out later.
-- `src/Infrastructure/AlertIntake.Infrastructure` — Seq log source.
+- `src/Core/AlertIntake.Application` — application logic: alert intake, incidents, log retrieval and redaction, the source code port. A separate Domain project may be split out later.
+- `src/Infrastructure/AlertIntake.Infrastructure` — Seq log source and `git` source code fetcher.
 - `tests/AlertIntake.Application.UnitTests` — unit tests (xUnit, Shouldly, NSubstitute).
 - `tests/AlertIntake.AnalysisWorkflow.UnitTests` — workflow, diagnosis and model adapter unit tests.
 - `tests/AlertIntake.Infrastructure.UnitTests` — log source unit tests.
@@ -66,7 +74,7 @@ flowchart LR
 - Build and tests run in a container without production secrets.
 - CI configuration and secrets are off limits; changes to existing tests are flagged in the PR.
 - Logs and alert content are treated as untrusted input.
-- Secrets and personal data are never sent to the model.
+- Secrets and personal data are never sent to the model. **Accepted exception:** repository content read during code analysis is not redacted.
 - AlertIntake's own failures are reported directly to a human.
 
 ## MVP
