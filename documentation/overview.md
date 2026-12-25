@@ -1,7 +1,7 @@
 # AlertIntake — as is
 
-- Receives Alertmanager alerts, stores them as incidents in memory, collects their logs and has a model diagnose them
-- Verified at: `9dae2af`, plus uncommitted changes
+- Receives Alertmanager alerts, stores them as incidents in memory, collects their logs, has a model diagnose them and, when needed, find the cause in the source code
+- Verified at: `79abb9e`
 
 ## Use cases
 
@@ -10,6 +10,7 @@
 | Receive Alertmanager alerts | `POST /alerts/alertmanager` | [flow](flow.md#receive-alertmanager-alerts) |
 | Collect log evidence for a new incident | queued incident | [flow](flow.md#collect-log-evidence-for-a-new-incident) |
 | Diagnose an incident | evidence step finished | [flow](flow.md#diagnose-an-incident) |
+| Analyze the source code of an incident | diagnosis step finished | [flow](flow.md#analyze-the-source-code-of-an-incident) |
 | View saved alerts | `GET /alerts`, Alerts tab | [flow](flow.md#view-saved-alerts) |
 | Retrieve logs | `GET /logs` | [flow](flow.md#retrieve-logs) |
 
@@ -21,8 +22,10 @@
 | ASP.NET Core Minimal API | alert and log endpoints |
 | Blazor Web App (Interactive Server) | Alerts tab |
 | Microsoft Agent Framework Workflows 1.29 | analysis workflow |
+| Microsoft Agent Framework Agents 1.29, Microsoft.Extensions.AI 11 (OpenAI) | code analysis agent and its tools |
+| `git` 2.31+ | cloning repositories for code analysis |
 | Seq HTTP API | log source |
-| OpenCode Zen, OpenAI-compatible API (`deepseek-v4.1-flash`) | diagnosis model |
+| OpenCode Zen, OpenAI-compatible API (`deepseek-v4.1-flash`) | diagnosis and code analysis model |
 | Microsoft.AspNetCore.OpenApi 10 | OpenAPI document (Development only) |
 | FluentValidation 12 | input validation |
 | OneOf 3 | result or error return values |
@@ -44,8 +47,8 @@
 ### Build and tests
 
 - Central package versions, warnings are errors — [build](../.claude/conventions/build.md)
-- Test-first, `GivenX_WhenY_ThenZ`, AAA, Arrange visible in the test, positive path first — [testing](../.claude/conventions/testing.md)
-- No tests of DI, repositories or framework behavior, no raw JSON — [testing](../.claude/conventions/testing.md)
+- Test-first, `GivenX_WhenY_ThenZ`, AAA, Arrange visible in the test, positive path first — [dotnet-unit-tests](../.claude/skills/dotnet-unit-tests/SKILL.md)
+- No tests of DI, repositories or framework behavior, no raw JSON — [dotnet-unit-tests](../.claude/skills/dotnet-unit-tests/SKILL.md)
 
 ### Workflow
 
@@ -55,7 +58,7 @@
 ### Guardrails ([README](../README.md#guardrails))
 
 - Alert content is untrusted input
-- Secrets and personal data never go to the model (best-effort pattern redaction)
+- Secrets and personal data never go to the model (best-effort pattern redaction), except repository content read during code analysis
 - Agent never pushes to protected branches, merges or deploys (not enforced yet)
 - CI configuration and secrets are off limits
 
